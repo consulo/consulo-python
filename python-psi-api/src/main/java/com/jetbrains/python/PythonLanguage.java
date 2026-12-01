@@ -23,6 +23,8 @@ import consulo.python.language.PythonLanguageVersion;
 
 public final class PythonLanguage extends Language {
 
+    public static final String ID = "Python";
+
     public static final PythonLanguage INSTANCE = new PythonLanguage();
 
     public static PythonLanguage getInstance() {
@@ -32,7 +34,7 @@ public final class PythonLanguage extends Language {
     private final LanguageVersion[] myVersions;
 
     private PythonLanguage() {
-        super("Python");
+        super(ID);
         LanguageLevel[] levels = LanguageLevel.values();
         myVersions = new LanguageVersion[levels.length];
         for (int i = 0; i < levels.length; i++) {

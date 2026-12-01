@@ -3,7 +3,6 @@ package com.jetbrains.python.impl.debugger;
 
 import com.google.common.annotations.VisibleForTesting;
 import consulo.application.ReadAction;
-import consulo.language.Language;
 import consulo.document.Document;
 import consulo.document.FileDocumentManager;
 import consulo.virtualFileSystem.fileType.FileType;
@@ -40,7 +39,7 @@ public class PyDebuggerEditorsProvider extends XDebuggerEditorsProvider {
     @Override
     public Document createDocument(Project project, String text, @Nullable XSourcePosition sourcePosition, EvaluationMode mode) {
         // Consulo: XDebuggerEditorsProvider requires the text variant, it is served by the expression variant below
-        return createDocument(project, XDebuggerUtil.getInstance().createExpression(text, PythonLanguage.INSTANCE, null, mode), sourcePosition, mode);
+        return createDocument(project, XDebuggerUtil.getInstance().createExpression(text, PythonLanguage.ID, null, mode), sourcePosition, mode);
     }
 
     @Override
@@ -64,7 +63,7 @@ public class PyDebuggerEditorsProvider extends XDebuggerEditorsProvider {
     @Override
     public XExpression createExpression(Project project,
                                         Document document,
-                                        @Nullable Language language,
+                                        @Nullable String languageId,
                                         EvaluationMode mode) {
         // Consulo-specific: the watches view asks for the expression from a background action update, outside a read action
         return ReadAction.compute(() -> {
@@ -72,9 +71,9 @@ public class PyDebuggerEditorsProvider extends XDebuggerEditorsProvider {
             if (file instanceof PyCodeFragmentWithHiddenImports fragment) {
                 List<PyImportStatementBase> pseudoImports = fragment.getPseudoImports();
                 String customInfo = StringUtil.nullize(StringUtil.join(pseudoImports, PsiElement::getText, "\n"));
-                return XDebuggerUtil.getInstance().createExpression(fragment.getText(), language, customInfo, mode);
+                return XDebuggerUtil.getInstance().createExpression(fragment.getText(), languageId, customInfo, mode);
             }
-            return super.createExpression(project, document, language, mode);
+            return super.createExpression(project, document, languageId, mode);
         });
     }
 
