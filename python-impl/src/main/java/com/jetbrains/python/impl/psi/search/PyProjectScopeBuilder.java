@@ -19,7 +19,7 @@ package com.jetbrains.python.impl.psi.search;
 import com.jetbrains.python.impl.sdk.PythonSdkType;
 import consulo.content.base.BinariesOrderRootType;
 import consulo.content.bundle.Sdk;
-import consulo.ide.impl.psi.search.GlobalSearchScopes;
+import consulo.language.editor.scope.GlobalSearchScopes;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.scope.GlobalSearchScope;
 import consulo.language.util.ModuleUtilCore;
