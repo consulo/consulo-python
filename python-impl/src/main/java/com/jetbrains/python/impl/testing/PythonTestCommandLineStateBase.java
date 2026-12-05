@@ -19,7 +19,7 @@ import com.google.common.collect.Lists;
 import consulo.execution.DefaultExecutionResult;
 import consulo.execution.test.action.ToggleAutoTestAction;
 import consulo.execution.test.sm.SMTestRunnerConnectionUtil;
-import consulo.execution.test.sm.ui.SMTRunnerConsoleView;
+import consulo.execution.test.sm.ui.BaseSMTRunnerConsoleView;
 import consulo.process.ExecutionException;
 import consulo.execution.ExecutionResult;
 import consulo.execution.executor.Executor;
@@ -27,7 +27,6 @@ import consulo.process.cmd.GeneralCommandLine;
 import consulo.process.cmd.ParamsGroup;
 import consulo.process.ProcessHandler;
 import consulo.execution.runner.ExecutionEnvironment;
-import consulo.execution.test.ui.BaseTestsOutputConsoleView;
 import consulo.execution.ui.console.ConsoleView;
 import consulo.ui.ex.action.AnAction;
 import consulo.project.Project;
@@ -125,10 +124,10 @@ public abstract class PythonTestCommandLineStateBase extends PythonCommandLineSt
 		DefaultExecutionResult executionResult = new DefaultExecutionResult(console, processHandler, actions.toArray(new AnAction[actions.size()]));
 
 		PyRerunFailedTestsAction rerunFailedTestsAction = new PyRerunFailedTestsAction(console);
-		if(console instanceof SMTRunnerConsoleView)
+		if(console instanceof BaseSMTRunnerConsoleView smConsole)
 		{
-			rerunFailedTestsAction.init(((BaseTestsOutputConsoleView) console).getProperties());
-			rerunFailedTestsAction.setModelProvider(() -> ((SMTRunnerConsoleView) console).getResultsViewer());
+			rerunFailedTestsAction.init(smConsole.getProperties());
+			rerunFailedTestsAction.setModelProvider(smConsole::getResultsViewer);
 		}
 
 		executionResult.setRestartActions(rerunFailedTestsAction, new ToggleAutoTestAction());
