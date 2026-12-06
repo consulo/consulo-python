@@ -14,7 +14,7 @@ import consulo.application.util.LowMemoryWatcher;
 import consulo.component.util.SimpleModificationTracker;
 import consulo.language.psi.PsiModificationTracker;
 import consulo.project.Project;
-import consulo.util.collection.ContainerUtil;
+import consulo.util.collection.Maps;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
@@ -43,28 +43,22 @@ public final class TypeEvalContextCacheImpl implements TypeEvalContextCache {
 
     @Inject
     TypeEvalContextCacheImpl(Project project) {
-        myCachedMapStorage = CachedValuesManager.getManager(project).createCachedValue(new CachedValueProvider<>() {
-            @Override
-            public CachedValueProvider.Result<ConcurrentMap<TypeEvalConstraints, TypeEvalContext>> compute() {
-                // This method is called if cache is empty. Create new map for it.
-                // Concurrent map allows several threads to call get and put, so it is thread safe but not atomic
-                ConcurrentMap<TypeEvalConstraints, TypeEvalContext> map = ContainerUtil.createConcurrentSoftValueMap();
-                return new CachedValueProvider.Result<>(map, PsiModificationTracker.MODIFICATION_COUNT, myLowMemoryModificationTracker,
-                    PyTypeEngineSettingsModificationTracker.getInstance(project));
-            }
+        myCachedMapStorage = CachedValuesManager.getManager(project).createCachedValue(() -> {
+            // This method is called if cache is empty. Create new map for it.
+            // Concurrent map allows several threads to call get and put, so it is thread safe but not atomic
+            ConcurrentMap<TypeEvalConstraints, TypeEvalContext> map = Maps.newConcurrentSoftValueHashMap();
+            return new CachedValueProvider.Result<>(map, PsiModificationTracker.MODIFICATION_COUNT, myLowMemoryModificationTracker,
+                PyTypeEngineSettingsModificationTracker.getInstance(project));
         });
 
-        myLibrariesCachedMapStorage = CachedValuesManager.getManager(project).createCachedValue(new CachedValueProvider<>() {
-            @Override
-            public CachedValueProvider.Result<ConcurrentMap<TypeEvalConstraints, TypeEvalContext>> compute() {
-                // This method is called if cache is empty. Create new map for it.
-                // Concurrent map allows several threads to call get and put, so it is thread safe but not atomic
-                ConcurrentMap<TypeEvalConstraints, TypeEvalContext> map = ContainerUtil.createConcurrentSoftValueMap();
-                // library types come from the same engine, and nothing else invalidates them when its settings change
-                return new CachedValueProvider.Result<>(map, PyLibraryModificationTracker.getInstance(project),
-                    myLowMemoryModificationTracker,
-                    PyTypeEngineSettingsModificationTracker.getInstance(project));
-            }
+        myLibrariesCachedMapStorage = CachedValuesManager.getManager(project).createCachedValue(() -> {
+            // This method is called if cache is empty. Create new map for it.
+            // Concurrent map allows several threads to call get and put, so it is thread safe but not atomic
+            ConcurrentMap<TypeEvalConstraints, TypeEvalContext> map = Maps.newConcurrentSoftValueHashMap();
+            // library types come from the same engine, and nothing else invalidates them when its settings change
+            return new CachedValueProvider.Result<>(map, PyLibraryModificationTracker.getInstance(project),
+                myLowMemoryModificationTracker,
+                PyTypeEngineSettingsModificationTracker.getInstance(project));
         });
 
         myLowMemoryWatcher = LowMemoryWatcher.register(() -> {

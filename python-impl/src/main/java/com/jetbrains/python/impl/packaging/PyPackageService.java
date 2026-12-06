@@ -20,8 +20,8 @@ import consulo.annotation.component.ServiceAPI;
 import consulo.annotation.component.ServiceImpl;
 import consulo.component.persist.*;
 import consulo.ide.ServiceManager;
-import consulo.util.collection.ContainerUtil;
 import consulo.util.collection.Lists;
+import consulo.util.collection.Maps;
 import consulo.util.xml.serializer.XmlSerializerUtil;
 import jakarta.inject.Singleton;
 
@@ -29,74 +29,74 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * User: catherine
+ * @author catherine
  */
-@State(name = "PyPackageService", storages = @Storage(file = StoragePathMacros.APP_CONFIG + "/py_packages.xml", roamingType = RoamingType.DISABLED))
+@State(
+    name = "PyPackageService",
+    storages = @Storage(file = StoragePathMacros.APP_CONFIG + "/py_packages.xml", roamingType = RoamingType.DISABLED)
+)
 @ServiceAPI(ComponentScope.APPLICATION)
 @ServiceImpl
 @Singleton
 public class PyPackageService implements PersistentStateComponent<PyPackageService> {
-  public Map<String, Boolean> sdkToUsersite = ContainerUtil.newConcurrentMap();
-  public List<String> additionalRepositories = Lists.newLockFreeCopyOnWriteList();
-  public String virtualEnvBasePath;
-  public Boolean PYPI_REMOVED = false;
+    public Map<String, Boolean> sdkToUsersite = Maps.newConcurrentHashMap();
+    public List<String> additionalRepositories = Lists.newLockFreeCopyOnWriteList();
+    public String virtualEnvBasePath;
+    public Boolean PYPI_REMOVED = false;
 
-  public long LAST_TIME_CHECKED = 0;
+    public long LAST_TIME_CHECKED = 0;
 
-  @Override
-  public PyPackageService getState() {
-    return this;
-  }
-
-  @Override
-  public void loadState(PyPackageService state) {
-    XmlSerializerUtil.copyBean(state, this);
-  }
-
-  public void addSdkToUserSite(String sdk, boolean useUsersite) {
-    sdkToUsersite.put(sdk, useUsersite);
-  }
-
-  public void addRepository(String repository) {
-    if (repository == null) {
-      return;
+    @Override
+    public PyPackageService getState() {
+        return this;
     }
-    if (PyPIPackageUtil.isPyPIRepository(repository)) {
-      PYPI_REMOVED = false;
-    }
-    else {
-      if (!repository.endsWith("/")) {
-        repository += "/";
-      }
-      additionalRepositories.add(repository);
-    }
-  }
 
-  public void removeRepository(String repository) {
-    if (additionalRepositories.contains(repository)) {
-      additionalRepositories.remove(repository);
+    @Override
+    public void loadState(PyPackageService state) {
+        XmlSerializerUtil.copyBean(state, this);
     }
-    else if (PyPIPackageUtil.isPyPIRepository(repository)) {
-      PYPI_REMOVED = true;
+
+    public void addSdkToUserSite(String sdk, boolean useUserSite) {
+        sdkToUsersite.put(sdk, useUserSite);
     }
-  }
 
-  public boolean useUserSite(String sdk) {
-    if (sdkToUsersite.containsKey(sdk)) {
-      return sdkToUsersite.get(sdk);
+    public void addRepository(String repository) {
+        if (repository == null) {
+            return;
+        }
+        if (PyPIPackageUtil.isPyPIRepository(repository)) {
+            PYPI_REMOVED = false;
+        }
+        else {
+            if (!repository.endsWith("/")) {
+                repository += "/";
+            }
+            additionalRepositories.add(repository);
+        }
     }
-    return false;
-  }
 
-  public static PyPackageService getInstance() {
-    return ServiceManager.getService(PyPackageService.class);
-  }
+    public void removeRepository(String repository) {
+        if (additionalRepositories.contains(repository)) {
+            additionalRepositories.remove(repository);
+        }
+        else if (PyPIPackageUtil.isPyPIRepository(repository)) {
+            PYPI_REMOVED = true;
+        }
+    }
 
-  public String getVirtualEnvBasePath() {
-    return virtualEnvBasePath;
-  }
+    public boolean useUserSite(String sdk) {
+        return sdkToUsersite.getOrDefault(sdk, false);
+    }
 
-  public void setVirtualEnvBasePath(String virtualEnvBasePath) {
-    this.virtualEnvBasePath = virtualEnvBasePath;
-  }
+    public static PyPackageService getInstance() {
+        return ServiceManager.getService(PyPackageService.class);
+    }
+
+    public String getVirtualEnvBasePath() {
+        return virtualEnvBasePath;
+    }
+
+    public void setVirtualEnvBasePath(String virtualEnvBasePath) {
+        this.virtualEnvBasePath = virtualEnvBasePath;
+    }
 }

@@ -15,18 +15,18 @@
  */
 package com.jetbrains.python.templateLanguages;
 
+import consulo.annotation.access.RequiredReadAction;
 import consulo.language.psi.path.FileReference;
 import consulo.module.Module;
-import consulo.language.util.ModuleUtilCore;
 import consulo.document.util.TextRange;
 import consulo.virtualFileSystem.VirtualFile;
 import consulo.language.psi.PsiDirectory;
 import consulo.language.psi.PsiFileSystemItem;
 import consulo.language.psi.PsiManager;
-import consulo.util.collection.ContainerUtil;
 import com.jetbrains.python.psi.PyStringLiteralExpression;
 import com.jetbrains.python.psi.PyStringLiteralFileReferenceSet;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -34,40 +34,42 @@ import java.util.List;
  * @author traff
  */
 public class PyTemplateFileReferenceSet extends PyStringLiteralFileReferenceSet {
-  public PyTemplateFileReferenceSet(PyStringLiteralExpression element) {
-    super(element, false);
-  }
-
-  @Override
-  public Collection<PsiFileSystemItem> computeDefaultContexts() {
-    List<PsiFileSystemItem> contexts = ContainerUtil.newArrayList();
-    if (getPathString().startsWith("/") || getPathString().startsWith("\\")) {
-      return contexts;
+    public PyTemplateFileReferenceSet(PyStringLiteralExpression element) {
+        super(element, false);
     }
-    Module module = ModuleUtilCore.findModuleForPsiElement(getElement());
-    if (module != null) {
-      List<VirtualFile> templatesFolders = getRoots(module);
-      for (VirtualFile folder : templatesFolders) {
-        PsiDirectory directory = PsiManager.getInstance(module.getProject()).findDirectory(folder);
-        if (directory != null) {
-          contexts.add(directory);
+
+    @Override
+    @RequiredReadAction
+    public Collection<PsiFileSystemItem> computeDefaultContexts() {
+        List<PsiFileSystemItem> contexts = new ArrayList<>();
+        if (getPathString().startsWith("/") || getPathString().startsWith("\\")) {
+            return contexts;
         }
-      }
+        Module module = getElement().getModule();
+        if (module != null) {
+            List<VirtualFile> templatesFolders = getRoots(module);
+            for (VirtualFile folder : templatesFolders) {
+                PsiDirectory directory = PsiManager.getInstance(module.getProject()).findDirectory(folder);
+                if (directory != null) {
+                    contexts.add(directory);
+                }
+            }
+        }
+        return contexts;
     }
-    return contexts;
-  }
 
-  @Override
-  public String getSeparatorString() {
-    return TemplateFileReferenceSet.detectSeparator(getElement()); //we need it not to change slashes during rebind
-  }
+    @Override
+    @RequiredReadAction
+    public String getSeparatorString() {
+        return TemplateFileReferenceSet.detectSeparator(getElement()); //we need it not to change slashes during rebind
+    }
 
-  protected List<VirtualFile> getRoots(Module module) {
-    return TemplatesService.getInstance(module).getTemplateFolders();
-  }
+    protected List<VirtualFile> getRoots(Module module) {
+        return TemplatesService.getInstance(module).getTemplateFolders();
+    }
 
-  @Override
-  public FileReference createFileReference(TextRange range, int index, String text) {
-    return new TemplateFileReference(this, range, index, text);
-  }
+    @Override
+    public FileReference createFileReference(TextRange range, int index, String text) {
+        return new TemplateFileReference(this, range, index, text);
+    }
 }
