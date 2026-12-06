@@ -21,6 +21,7 @@ import com.jetbrains.python.psi.types.TypeEvalContextCache;
 import com.jetbrains.python.psi.types.engine.PyTypeEngine;
 import com.jetbrains.python.psi.types.engine.PyTypeEngineProvider;
 import com.jetbrains.python.pyi.PyiLanguageDialect;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.application.util.RecursionManager;
 import consulo.application.util.registry.Registry;
 import consulo.language.psi.PsiElement;
@@ -34,8 +35,8 @@ import consulo.module.content.layer.orderEntry.ModuleExtensionWithSdkOrderEntry;
 import consulo.module.content.layer.orderEntry.OrderEntry;
 import consulo.project.Project;
 import consulo.util.collection.ArrayUtil;
-import consulo.util.collection.ContainerUtil;
 import consulo.util.collection.HashingStrategy;
+import consulo.util.collection.Maps;
 import consulo.util.lang.Pair;
 import consulo.virtualFileSystem.VirtualFile;
 import org.jspecify.annotations.Nullable;
@@ -73,6 +74,7 @@ public class TypeEvalContextImpl extends TypeEvalContext {
     protected final Map<PyTypeParameterType, PyVariance> myVarianceCache = getConcurrentMapForCaching();
     protected final Map<SubstitutionsIdentifier, PyTypeChecker.GenericSubstitutions> mySubstitutionsCache = getConcurrentMapForCaching();
 
+    @RequiredReadAction
     TypeEvalContextImpl(TypeEvalConstraints constraints) {
         this.constraints = constraints;
         PsiFile origin = constraints.myOrigin;
@@ -85,11 +87,14 @@ public class TypeEvalContextImpl extends TypeEvalContext {
         PyCodeInsightCounters.inc(Counter.CONTEXTS_CONSTRUCTED);
     }
 
-    TypeEvalContextImpl(boolean allowDataFlow,
-                        boolean allowStubToAST,
-                        boolean allowCallContext,
-                        boolean isExternal,
-                        @Nullable PsiFile origin) {
+    @RequiredReadAction
+    TypeEvalContextImpl(
+        boolean allowDataFlow,
+        boolean allowStubToAST,
+        boolean allowCallContext,
+        boolean isExternal,
+        @Nullable PsiFile origin
+    ) {
         this(new TypeEvalConstraints(allowDataFlow, allowStubToAST, allowCallContext, isExternal, origin));
     }
 
@@ -104,6 +109,7 @@ public class TypeEvalContextImpl extends TypeEvalContext {
         return typeEngine;
     }
 
+    @RequiredReadAction
     private @Nullable PyTypeEngine getTypeEngine(PyTypedElement element) {
         PsiFile containingFile = element.getContainingFile();
         if (containingFile == null) {
@@ -115,10 +121,11 @@ public class TypeEvalContextImpl extends TypeEvalContext {
         return getOrCreateTypeEngine(containingFile);
     }
 
+    @RequiredReadAction
     private @Nullable PyTypeEngine getOrCreateTypeEngine(PsiFile file) {
         Module module = file.getUserData(ModuleUtilCore.KEY_MODULE);
         if (module == null) {
-            module = ModuleUtilCore.findModuleForFile(file.getOriginalFile());
+            module = file.getOriginalFile().getModule();
         }
         if (module != null) {
             return moduleTypeEngine(module);
@@ -158,21 +165,25 @@ public class TypeEvalContextImpl extends TypeEvalContext {
     }
 
     @Override
+    @RequiredReadAction
     public boolean allowDataFlow(PsiElement element) {
         return constraints.myAllowDataFlow && !inPyiFile(element) || inOrigin(element);
     }
 
     @Override
+    @RequiredReadAction
     public boolean allowReturnTypes(PsiElement element) {
         return constraints.myAllowDataFlow && !inPyiFile(element) || inOrigin(element);
     }
 
     @Override
+    @RequiredReadAction
     public boolean allowCallContext(PsiElement element) {
         return constraints.myAllowCallContext && !inPyiFile(element) && inOrigin(element);
     }
 
     @Override
+    @RequiredReadAction
     public boolean maySwitchToAST(PsiElement element) {
         return constraints.myAllowStubToAST && !inPyiFile(element) || inOrigin(element);
     }
@@ -269,6 +280,7 @@ public class TypeEvalContextImpl extends TypeEvalContext {
     }
 
     @Override
+    @RequiredReadAction
     public <R> @Nullable R assumeType(PyTypedElement element, @Nullable PyType type, Function<@Nullable TypeEvalContext, R> func) {
         if (!Registry.is("python.use.better.control.flow.type.inference", true)) {
             return func.apply(this);
@@ -332,6 +344,7 @@ public class TypeEvalContextImpl extends TypeEvalContext {
         return mySubstitutionsCache.get(si);
     }
 
+    @RequiredReadAction
     private TypeEvalContext getLibraryContext(Project project) {
         // code completion will always have a new PsiFile, use the original file instead
         PsiFile origin = constraints.myOrigin != null ? constraints.myOrigin.getOriginalFile() : null;
@@ -354,6 +367,7 @@ public class TypeEvalContextImpl extends TypeEvalContext {
     }
 
     @Override
+    @RequiredReadAction
     public @Nullable PyType getType(PyTypedElement element) {
         PyCodeInsightCounters.inc(Counter.GET_TYPE_CALLS);
         if (canDelegateToLibraryContext(element)) {
@@ -404,6 +418,7 @@ public class TypeEvalContextImpl extends TypeEvalContext {
     }
 
     @Override
+    @RequiredReadAction
     public @Nullable PyType getReturnType(PyCallable callable) {
         if (canDelegateToLibraryContext(callable)) {
             TypeEvalContext context = getLibraryContext(callable.getProject());
@@ -500,10 +515,12 @@ public class TypeEvalContextImpl extends TypeEvalContext {
         }
 
         @Override
-        public List<? extends RatedResolveResult> resolveMember(String name,
-                                                                @Nullable PyExpression location,
-                                                                AccessDirection direction,
-                                                                PyResolveContext resolveContext) {
+        public List<? extends RatedResolveResult> resolveMember(
+            String name,
+            @Nullable PyExpression location,
+            AccessDirection direction,
+            PyResolveContext resolveContext
+        ) {
             return Collections.emptyList();
         }
 
@@ -537,10 +554,12 @@ public class TypeEvalContextImpl extends TypeEvalContext {
         protected final TypeEvalContextImpl myParent;
         private final boolean keepUncapturedTypeParameters;
 
+        @RequiredReadAction
         public TemporaryContext(TypeEvalContextImpl myParent) {
             this(myParent, false);
         }
 
+        @RequiredReadAction
         public TemporaryContext(TypeEvalContextImpl myParent, boolean keepUncapturedTypeParameters) {
             super(myParent.constraints);
             this.myParent = myParent;
@@ -587,6 +606,7 @@ public class TypeEvalContextImpl extends TypeEvalContext {
          */
         private final int assumptionDepth;
 
+        @RequiredReadAction
         public AssumptionContext(TypeEvalContextImpl myParent, PyTypedElement element, @Nullable PyType type) {
             super(myParent);
             topAssumption = myParent instanceof AssumptionContext parentAssumption ? parentAssumption.topAssumption : this;
@@ -696,6 +716,7 @@ public class TypeEvalContextImpl extends TypeEvalContext {
     }
 
     private static class LibraryTypeEvalContext extends TypeEvalContextImpl {
+        @RequiredReadAction
         LibraryTypeEvalContext(TypeEvalConstraints constraints) {
             super(constraints);
         }
@@ -710,6 +731,7 @@ public class TypeEvalContextImpl extends TypeEvalContext {
     public static class OptimizedTypeEvalContext extends TypeEvalContextImpl {
         private volatile @Nullable TypeEvalContext codeInsightFallback;
 
+        @RequiredReadAction
         public OptimizedTypeEvalContext(boolean allowDataFlow, boolean allowStubToAST, boolean allowCallContext, @Nullable PsiFile origin) {
             super(allowDataFlow, allowStubToAST, allowCallContext, false, origin);
         }
@@ -753,6 +775,7 @@ public class TypeEvalContextImpl extends TypeEvalContext {
         }
 
         @Override
+        @RequiredReadAction
         public @Nullable PyType getType(PyTypedElement element) {
             if (shouldSwitchToFallbackContext(element)) {
                 return Objects.requireNonNull(getFallbackContext(element.getProject())).getType(element);
@@ -761,6 +784,7 @@ public class TypeEvalContextImpl extends TypeEvalContext {
         }
 
         @Override
+        @RequiredReadAction
         public @Nullable PyType getReturnType(PyCallable callable) {
             if (shouldSwitchToFallbackContext(callable)) {
                 return Objects.requireNonNull(getFallbackContext(callable.getProject())).getReturnType(callable);
@@ -780,25 +804,21 @@ public class TypeEvalContextImpl extends TypeEvalContext {
         // `Runtime.availableProcessors` shouldn't be called here, as that is a potentially expensive operation
         int concurrencyLevel = 4;
         if (Registry.is("python.typing.weak.keys.type.eval.context", true)) {
-            return ContainerUtil.createConcurrentWeakKeySoftValueMap(
-                10,
-                0.75f,
-                concurrencyLevel,
-                HashingStrategy.canonical()
-            );
+            return Maps.newConcurrentWeakKeySoftValueHashMap(10, 0.75f, concurrencyLevel, HashingStrategy.canonical());
         }
         else if (Registry.is("python.typing.soft.keys.type.eval.context", false)) {
-            return ContainerUtil.createConcurrentSoftKeySoftValueMap(10, 0.75f, concurrencyLevel, HashingStrategy.canonical());
+            return Maps.newConcurrentSoftKeySoftValueHashMap(10, 0.75f, concurrencyLevel, HashingStrategy.canonical());
         }
         else {
-            return ContainerUtil.createConcurrentSoftValueMap();
+            return Maps.newConcurrentSoftValueHashMap();
         }
     }
 
     private static boolean isLibraryElement(PsiElement element) {
         PsiFile containingFile = element.getContainingFile();
         VirtualFile vFile = containingFile != null ? containingFile.getOriginalFile().getVirtualFile() : null;
-        return vFile != null && ("pyi".equals(vFile.getExtension()) || ProjectFileIndex.getInstance(element.getProject()).isInLibrary(vFile));
+        return vFile != null
+            && ("pyi".equals(vFile.getExtension()) || ProjectFileIndex.getInstance(element.getProject()).isInLibrary(vFile));
     }
 
     private static void assertValid(@Nullable PyType result, PyTypedElement element) {
@@ -817,6 +837,7 @@ public class TypeEvalContextImpl extends TypeEvalContext {
         return Objects.equals(file1.getViewProvider().getVirtualFile(), file2.getViewProvider().getVirtualFile());
     }
 
+    @RequiredReadAction
     private static boolean inPyiFile(PsiElement element) {
         PsiFile containingFile = element.getContainingFile();
         if (containingFile == null) {
@@ -841,6 +862,7 @@ public class TypeEvalContextImpl extends TypeEvalContext {
         return getContextFile(context);
     }
 
+    @RequiredReadAction
     private static boolean isPyiFile(PsiFile file) {
         return file.getLanguage() == PyiLanguageDialect.getInstance();
     }
