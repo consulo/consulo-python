@@ -2,41 +2,24 @@
 package com.jetbrains.python.impl.psi.types;
 
 import com.google.common.collect.ImmutableSet;
-import consulo.language.editor.completion.lookup.LookupElementBuilder;
-import consulo.util.lang.function.Condition;
-import consulo.util.lang.StringUtil;
-import consulo.language.psi.PsiElement;
-import consulo.util.collection.ArrayUtil;
-import consulo.util.lang.ObjectUtil;
-import consulo.language.util.ProcessingContext;
-import consulo.util.collection.ContainerUtil;
-import com.jetbrains.python.psi.LanguageLevel;
-import com.jetbrains.python.psi.PyClass;
-import com.jetbrains.python.psi.PyElement;
-import com.jetbrains.python.psi.PyExpression;
-import com.jetbrains.python.psi.PyQualifiedNameOwner;
 import com.jetbrains.python.impl.psi.resolve.CompletionVariantsProcessor;
+import com.jetbrains.python.psi.*;
+import com.jetbrains.python.psi.types.*;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.language.editor.completion.lookup.LookupElementBuilder;
+import consulo.language.psi.PsiElement;
+import consulo.language.util.ProcessingContext;
+import consulo.platform.base.icon.PlatformIconGroup;
+import consulo.util.collection.ArrayUtil;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.lang.ObjectUtil;
+import consulo.util.lang.StringUtil;
 import one.util.streamex.StreamEx;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
-import com.jetbrains.python.psi.types.PyAnyType;
-import com.jetbrains.python.psi.types.PyCallableArgument;
-import com.jetbrains.python.psi.types.PyCallableParameter;
-import com.jetbrains.python.psi.types.PyCallableParameterVariadicType;
-import com.jetbrains.python.psi.types.PyCallableType;
-import com.jetbrains.python.psi.types.PyType;
-import com.jetbrains.python.psi.types.PyTypeVisitor;
-import com.jetbrains.python.psi.types.TypeEvalContext;
-import consulo.platform.base.icon.PlatformIconGroup;
+import java.util.function.Predicate;
 
 
 public class PyNamedTupleType extends PyTupleType implements PyCallableType {
@@ -83,7 +66,7 @@ public class PyNamedTupleType extends PyTupleType implements PyCallableType {
                             @Nullable PyQualifiedNameOwner declaration,
                             List<? extends PyType> typeArguments) {
         super(tupleClass,
-              ContainerUtil.map(fields.values(), typeAndValue -> typeAndValue.getType()),
+              ContainerUtil.map(fields.values(), FieldTypeAndDefaultValue::getType),
               false,
               isDefinition,
               typeArguments);
@@ -134,7 +117,7 @@ public class PyNamedTupleType extends PyTupleType implements PyCallableType {
         }
 
         if (completionPrefix == null) {
-            Condition<String> nameFilter = getSpecialAttributes(LanguageLevel.forElement(location))::contains;
+            Predicate<String> nameFilter = getSpecialAttributes(LanguageLevel.forElement(location))::contains;
             CompletionVariantsProcessor processor =
                 new CompletionVariantsProcessor(location, null, nameFilter, false, context.get(CTX_SUPPRESS_PARENTHESES) != null);
 
@@ -214,6 +197,7 @@ public class PyNamedTupleType extends PyTupleType implements PyCallableType {
     }
 
     @Override
+    @RequiredReadAction
     public Set<String> getMemberNames(boolean inherited, TypeEvalContext context) {
         Set<String> result = super.getMemberNames(inherited, context);
         result.addAll(myFields.keySet());

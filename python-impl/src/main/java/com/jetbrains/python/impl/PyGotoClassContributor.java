@@ -10,7 +10,6 @@ import com.jetbrains.python.psi.PyFile;
 import com.jetbrains.python.psi.PyQualifiedNameOwner;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.dumb.PossiblyDumbAware;
-import consulo.application.util.function.Processor;
 import consulo.content.scope.SearchScope;
 import consulo.ide.navigation.GotoClassOrTypeContributor;
 import consulo.language.Language;
@@ -28,11 +27,12 @@ import consulo.project.content.scope.ProjectAwareSearchScope;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
+import java.util.function.Predicate;
 
 @ExtensionImpl
 public class PyGotoClassContributor implements GotoClassOrTypeContributor, PossiblyDumbAware {
     @Override
-    public void processNames(Processor<String> processor, SearchScope scope, @Nullable IdFilter filter) {
+    public void processNames(Predicate<String> processor, SearchScope scope, @Nullable IdFilter filter) {
         DumbModeAccessType.RAW_INDEX_DATA_ACCEPTABLE.ignoreDumbMode(() -> {
             if (!StubIndex.getInstance().processAllKeys(PyClassNameIndex.KEY, processor, (ProjectAwareSearchScope) scope, filter)) {
                 return;
@@ -43,7 +43,7 @@ public class PyGotoClassContributor implements GotoClassOrTypeContributor, Possi
 
     @Override
     public void processElementsWithName(String name,
-                                        Processor<NavigationItem> processor,
+                                        Predicate<NavigationItem> processor,
                                         FindSymbolParameters parameters) {
         Project project = parameters.getProject();
         GlobalSearchScope scope = PySearchUtilBase.excludeSdkTestScope((GlobalSearchScope) parameters.getSearchScope());
@@ -55,7 +55,7 @@ public class PyGotoClassContributor implements GotoClassOrTypeContributor, Possi
             }
             FileBasedIndex.getInstance().getFilesWithKey(PyModuleNameIndex.NAME, Collections.singleton(name), file -> {
                 PsiFile psiFile = psiManager.findFile(file);
-                return !(psiFile instanceof PyFile) || processor.process(psiFile);
+                return !(psiFile instanceof PyFile) || processor.test(psiFile);
             }, scope);
         });
     }

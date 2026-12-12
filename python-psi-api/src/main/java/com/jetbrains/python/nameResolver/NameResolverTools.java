@@ -2,15 +2,10 @@
 package com.jetbrains.python.nameResolver;
 
 import com.jetbrains.python.PyNames;
-import com.jetbrains.python.psi.PyCallExpression;
-import com.jetbrains.python.psi.PyClass;
-import com.jetbrains.python.psi.PyElement;
-import com.jetbrains.python.psi.PyExpression;
-import com.jetbrains.python.psi.PyFunction;
-import com.jetbrains.python.psi.PyQualifiedNameOwner;
-import com.jetbrains.python.psi.PyReferenceOwner;
+import com.jetbrains.python.psi.*;
 import com.jetbrains.python.psi.resolve.PyResolveContext;
 import com.jetbrains.python.psi.types.TypeEvalContext;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.application.util.RecursionManager;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -20,8 +15,7 @@ import consulo.language.psi.util.PsiCacheKey;
 import consulo.language.psi.util.PsiTreeUtil;
 import consulo.language.psi.util.QualifiedName;
 import consulo.logging.Logger;
-import consulo.util.lang.Pair;
-import consulo.util.lang.function.Condition;
+import consulo.util.lang.Couple;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -29,6 +23,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * @author Ilya.Kazakevich
@@ -40,7 +35,7 @@ public final class NameResolverTools {
     /**
      * Cache: pair [qualified element name, class name (may be null)] by any psi element.
      */
-    private static final PsiCacheKey<Pair<@Nullable String, @Nullable String>, PyElement> QUALIFIED_AND_CLASS_NAME =
+    private static final PsiCacheKey<Couple<String>, PyElement> QUALIFIED_AND_CLASS_NAME =
         PsiCacheKey.create(
             NameResolverTools.class.getName(),
             new QualifiedAndClassNameObtainer(),
@@ -58,6 +53,7 @@ public final class NameResolverTools {
      * @param namesProviders some enum that has one or more names
      * @return true if element's fqn is one of names, provided by provider
      */
+    @RequiredReadAction
     public static boolean isElementWithName(Collection<? extends PyElement> elements, FQNamesProvider... namesProviders) {
         for (PyElement element : elements) {
             if (isName(element, namesProviders)) {
@@ -88,9 +84,10 @@ public final class NameResolverTools {
      * @param namesProviders some enum that has one or more names
      * @return true if element's fqn is one of names, provided by provider
      */
+    @RequiredReadAction
     public static boolean isName(PyElement element, FQNamesProvider... namesProviders) {
         assert element.isValid();
-        Pair<@Nullable String, @Nullable String> qualifiedAndClassName = RecursionManager.doPreventingRecursion(
+        Couple<String> qualifiedAndClassName = RecursionManager.doPreventingRecursion(
             element,
             false,
             () -> QUALIFIED_AND_CLASS_NAME.getValue(element)
@@ -140,6 +137,7 @@ public final class NameResolverTools {
      * @param function names to check
      * @return true if callee is correct
      */
+    @RequiredReadAction
     public static boolean isCalleeShortCut(PyCallExpression call, FQNamesProvider... function) {
         PyExpression callee = call.getCallee();
         if (callee == null) {
@@ -181,6 +179,7 @@ public final class NameResolverTools {
      *
      * @param file file to check
      */
+    @RequiredReadAction
     public static boolean isContainsName(PsiFile file, FQNamesProvider names) {
         return isContainsName(file.getText(), names);
     }
@@ -202,7 +201,7 @@ public final class NameResolverTools {
     /**
      * Looks for call of some function
      */
-    private static class MyFunctionCondition implements Condition<PsiElement> {
+    private static class MyFunctionCondition implements Predicate<PsiElement> {
         private FQNamesProvider myNameToSearch;
 
         MyFunctionCondition(FQNamesProvider name) {
@@ -210,20 +209,19 @@ public final class NameResolverTools {
         }
 
         @Override
-        public boolean value(PsiElement element) {
-            if (element instanceof PyCallExpression callExpression) {
-                return isCalleeShortCut(callExpression, myNameToSearch);
-            }
-            return false;
+        @RequiredReadAction
+        public boolean test(PsiElement element) {
+            return element instanceof PyCallExpression callExpression && isCalleeShortCut(callExpression, myNameToSearch);
         }
     }
 
     /**
      * Returns pair [qualified name, class name (may be null)] by psi element
      */
-    private static class QualifiedAndClassNameObtainer implements Function<PyElement, Pair<@Nullable String, @Nullable String>> {
+    private static class QualifiedAndClassNameObtainer implements Function<PyElement, Couple<String>> {
         @Override
-        public Pair<@Nullable String, @Nullable String> apply(PyElement param) {
+        @RequiredReadAction
+        public Couple<String> apply(PyElement param) {
             PyElement elementToCheck = param;
 
             // Trying to use no implicit context if possible...
@@ -247,13 +245,13 @@ public final class NameResolverTools {
                 qualifiedName = ((PyQualifiedNameOwner)elementToCheck).getQualifiedName();
             }
             String className = null;
-            if (elementToCheck instanceof PyFunction) {
-                PyClass aClass = ((PyFunction)elementToCheck).getContainingClass();
+            if (elementToCheck instanceof PyFunction function) {
+                PyClass aClass = function.getContainingClass();
                 if (aClass != null) {
                     className = aClass.getQualifiedName();
                 }
             }
-            return Pair.create(qualifiedName, className);
+            return Couple.of(qualifiedName, className);
         }
     }
 }

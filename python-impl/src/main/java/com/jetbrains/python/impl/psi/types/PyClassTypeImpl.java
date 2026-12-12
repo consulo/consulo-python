@@ -1,95 +1,58 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.psi.types;
 
-import consulo.language.editor.completion.CompletionUtilCore;
-import consulo.language.editor.completion.lookup.LookupElementBuilder;
-import consulo.util.lang.function.Condition;
-import consulo.util.lang.EmptyRunnable;
-import consulo.util.dataholder.Key;
-import consulo.application.util.RecursionManager;
-import consulo.util.lang.ref.Ref;
-import consulo.util.dataholder.UserDataHolderBase;
-import consulo.util.lang.StringUtil;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.PsiInvalidElementAccessException;
-import consulo.language.psi.PsiNamedElement;
-import consulo.language.psi.resolve.ResolveState;
-import consulo.language.psi.resolve.PsiScopeProcessor;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.util.collection.ArrayUtil;
-import consulo.util.lang.ObjectUtil;
-import consulo.language.util.ProcessingContext;
-import java.util.function.Predicate;
-import consulo.util.collection.ContainerUtil;
-import com.jetbrains.python.impl.PyCustomType;
 import com.jetbrains.python.PyNames;
 import com.jetbrains.python.codeInsight.PyCustomMember;
-import com.jetbrains.python.impl.codeInsight.PyCustomMemberUtils;
 import com.jetbrains.python.codeInsight.controlflow.ScopeOwner;
+import com.jetbrains.python.impl.PyCustomType;
+import com.jetbrains.python.impl.codeInsight.PyCustomMemberUtils;
 import com.jetbrains.python.impl.codeInsight.dataflow.scope.ScopeUtil;
 import com.jetbrains.python.impl.codeInsight.typing.PyTypingTypeProvider;
-import com.jetbrains.python.psi.AccessDirection;
-import com.jetbrains.python.psi.Property;
-import com.jetbrains.python.psi.PyAnnotationOwner;
-import com.jetbrains.python.psi.PyCallExpression;
-import com.jetbrains.python.psi.PyCallSiteExpression;
-import com.jetbrains.python.psi.PyCallable;
-import com.jetbrains.python.psi.PyClass;
-import com.jetbrains.python.psi.PyElement;
-import com.jetbrains.python.psi.PyElsePart;
-import com.jetbrains.python.psi.PyExpression;
-import com.jetbrains.python.psi.PyIfStatement;
-import com.jetbrains.python.psi.PyImportedNameDefiner;
-import com.jetbrains.python.psi.PyPsiFacade;
-import com.jetbrains.python.psi.PyQualifiedNameOwner;
-import com.jetbrains.python.psi.PyReferenceExpression;
-import com.jetbrains.python.psi.PyStatementPart;
-import com.jetbrains.python.psi.PyTargetExpression;
-import com.jetbrains.python.psi.PyTypeCommentOwner;
-import com.jetbrains.python.psi.PyTypeParameter;
-import com.jetbrains.python.psi.PyTypedElement;
 import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.impl.psi.impl.PyBuiltinCache;
 import com.jetbrains.python.impl.psi.impl.PyCallExpressionHelper;
-import com.jetbrains.python.psi.impl.PyResolveResultRater;
-import com.jetbrains.python.psi.impl.PyTypeProvider;
 import com.jetbrains.python.impl.psi.impl.ResolveResultList;
 import com.jetbrains.python.impl.psi.impl.references.PyReferenceImpl;
 import com.jetbrains.python.impl.psi.resolve.CompletionVariantsProcessor;
 import com.jetbrains.python.impl.psi.resolve.ImportedResolveResult;
-import com.jetbrains.python.psi.resolve.PyResolveContext;
 import com.jetbrains.python.impl.psi.resolve.PyResolveProcessor;
-import com.jetbrains.python.psi.resolve.RatedResolveResult;
 import com.jetbrains.python.impl.pyi.PyiUtil;
 import com.jetbrains.python.impl.refactoring.PyDefUseUtil;
+import com.jetbrains.python.psi.*;
+import com.jetbrains.python.psi.impl.PyResolveResultRater;
+import com.jetbrains.python.psi.impl.PyTypeProvider;
+import com.jetbrains.python.psi.resolve.PyResolveContext;
+import com.jetbrains.python.psi.resolve.RatedResolveResult;
+import com.jetbrains.python.psi.types.*;
 import com.jetbrains.python.toolbox.Maybe;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.application.util.RecursionManager;
+import consulo.language.editor.completion.CompletionUtilCore;
+import consulo.language.editor.completion.lookup.LookupElementBuilder;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiFile;
+import consulo.language.psi.PsiInvalidElementAccessException;
+import consulo.language.psi.PsiNamedElement;
+import consulo.language.psi.resolve.PsiScopeProcessor;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.language.util.ProcessingContext;
+import consulo.util.collection.ArrayUtil;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.collection.Lists;
+import consulo.util.dataholder.Key;
+import consulo.util.dataholder.UserDataHolderBase;
+import consulo.util.lang.EmptyRunnable;
+import consulo.util.lang.ObjectUtil;
+import consulo.util.lang.StringUtil;
+import consulo.util.lang.ref.Ref;
 import one.util.streamex.EntryStream;
 import one.util.streamex.StreamEx;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import com.jetbrains.python.psi.types.PyAnyType;
-import com.jetbrains.python.psi.types.PyCallableParameter;
-import com.jetbrains.python.psi.types.PyCallableParameterVariadicType;
-import com.jetbrains.python.psi.types.PyClassLikeType;
-import com.jetbrains.python.psi.types.PyClassMembersProvider;
-import com.jetbrains.python.psi.types.PyClassType;
-import com.jetbrains.python.psi.types.PyOverridingAncestorsClassMembersProvider;
-import com.jetbrains.python.psi.types.PyOverridingClassMembersProvider;
-import com.jetbrains.python.psi.types.PyType;
-import com.jetbrains.python.psi.types.PyTypeMember;
-import com.jetbrains.python.psi.types.TypeEvalContext;
-import consulo.util.collection.Lists;
 
 import static com.jetbrains.python.impl.psi.types.PyNoneTypeKt.isNoneType;
 
@@ -549,7 +512,7 @@ public class PyClassTypeImpl extends UserDataHolderBase implements PyClassType {
         TypeEvalContext typeEvalContext = TypeEvalContext.codeCompletion(myClass.getProject(), origin);
 
         boolean withinOurClass = withinClass(getPyClass(), location);
-        Condition<String> nameFilter = name -> {
+        Predicate<String> nameFilter = name -> {
             if (!withinOurClass && PyUtil.isClassPrivateName(name)) {
                 return false;
             }
@@ -641,6 +604,7 @@ public class PyClassTypeImpl extends UserDataHolderBase implements PyClassType {
     }
 
     @Override
+    @RequiredReadAction
     public Set<String> getMemberNames(boolean inherited, TypeEvalContext context) {
         // PyNamedTupleType.getMemberNames provide names that we are not able to visit,
         // so this method could not be replaced with PyClassLikeType.visitMembers
@@ -649,8 +613,8 @@ public class PyClassTypeImpl extends UserDataHolderBase implements PyClassType {
 
         processMembers(
             element -> {
-                if (element instanceof PsiNamedElement) {
-                    ContainerUtil.addIfNotNull(result, ((PsiNamedElement)element).getName());
+                if (element instanceof PsiNamedElement namedElem) {
+                    ContainerUtil.addIfNotNull(result, namedElem.getName());
                 }
                 return true;
             }
@@ -782,8 +746,7 @@ public class PyClassTypeImpl extends UserDataHolderBase implements PyClassType {
     }
 
     @Nullable
-    private List<PyTypeMember> getMemberTypes(String name,
-                                                       PyResolveContext context) {
+    private List<PyTypeMember> getMemberTypes(String name, PyResolveContext context) {
         for (PyTypeProvider typeProvider : PyTypeProvider.EP_NAME.getExtensionList()) {
             List<PyTypeMember> types = typeProvider.getMemberTypes(this, name, null, AccessDirection.READ, context);
             if (types != null) {
@@ -813,12 +776,7 @@ public class PyClassTypeImpl extends UserDataHolderBase implements PyClassType {
     }
 
     private void processMembers(Predicate<? super PsiElement> processor) {
-        PsiScopeProcessor scopeProcessor = new PsiScopeProcessor() {
-            @Override
-            public boolean execute(PsiElement element, ResolveState state) {
-                return processor.test(element);
-            }
-        };
+        PsiScopeProcessor scopeProcessor = (element, state) -> processor.test(element);
 
         processMembers(scopeProcessor, EmptyRunnable.getInstance());
     }
@@ -881,10 +839,11 @@ public class PyClassTypeImpl extends UserDataHolderBase implements PyClassType {
         }
     }
 
+    @RequiredReadAction
     private static boolean isInSuperCall(PsiElement hook) {
-        if (hook instanceof PyReferenceExpression) {
-            PyExpression qualifier = ((PyReferenceExpression)hook).getQualifier();
-            return qualifier instanceof PyCallExpression && ((PyCallExpression)qualifier).isCalleeText(PyNames.SUPER);
+        if (hook instanceof PyReferenceExpression ref) {
+            PyExpression qualifier = ref.getQualifier();
+            return qualifier instanceof PyCallExpression call && call.isCalleeText(PyNames.SUPER);
         }
         return false;
     }
@@ -894,6 +853,7 @@ public class PyClassTypeImpl extends UserDataHolderBase implements PyClassType {
     }
 
     @Override
+    @RequiredReadAction
     public @Nullable String getName() {
         if (isNoneType(this)) {
             return PyNames.NONE;
@@ -914,7 +874,7 @@ public class PyClassTypeImpl extends UserDataHolderBase implements PyClassType {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
@@ -922,23 +882,13 @@ public class PyClassTypeImpl extends UserDataHolderBase implements PyClassType {
             return false;
         }
 
-        PyClassTypeImpl classType = (PyClassTypeImpl)o;
+        PyClassTypeImpl that = (PyClassTypeImpl)o;
 
         // Cheap fields first, then the memoized-hashCode fast path guarding the deep myTypeArguments walk.
-        if (myIsDefinition != classType.myIsDefinition) {
-            return false;
-        }
-        if (!myClass.equals(classType.myClass)) {
-            return false;
-        }
-        if (hashCode() != classType.hashCode()) {
-            return false;
-        }
-        if (!myTypeArguments.equals(classType.myTypeArguments)) {
-            return false;
-        }
-
-        return true;
+        return myIsDefinition == that.myIsDefinition
+            && myClass.equals(that.myClass)
+            && hashCode() == that.hashCode()
+            && myTypeArguments.equals(that.myTypeArguments);
     }
 
     @Override

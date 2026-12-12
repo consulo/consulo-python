@@ -2,21 +2,10 @@
 package com.jetbrains.python.impl;
 
 import com.jetbrains.python.impl.psi.search.PySearchUtilBase;
-import com.jetbrains.python.impl.psi.stubs.PyClassAttributesIndex;
-import com.jetbrains.python.impl.psi.stubs.PyClassNameIndex;
-import com.jetbrains.python.impl.psi.stubs.PyFunctionNameIndex;
-import com.jetbrains.python.impl.psi.stubs.PyModuleNameIndex;
-import com.jetbrains.python.impl.psi.stubs.PyTypeAliasNameIndex;
-import com.jetbrains.python.impl.psi.stubs.PyVariableNameIndex;
-import com.jetbrains.python.psi.PyClass;
-import com.jetbrains.python.psi.PyFile;
-import com.jetbrains.python.psi.PyFunction;
-import com.jetbrains.python.psi.PyQualifiedNameOwner;
-import com.jetbrains.python.psi.PyTargetExpression;
-import com.jetbrains.python.psi.PyTypeAliasStatement;
+import com.jetbrains.python.impl.psi.stubs.*;
+import com.jetbrains.python.psi.*;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.dumb.PossiblyDumbAware;
-import consulo.application.util.function.Processor;
 import consulo.content.scope.SearchScope;
 import consulo.ide.navigation.GotoSymbolContributor;
 import consulo.language.psi.PsiFile;
@@ -33,6 +22,7 @@ import consulo.project.content.scope.ProjectAwareSearchScope;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
+import java.util.function.Predicate;
 
 /**
  * JB implements {@code GotoClassContributor} here and registers it as {@code gotoSymbolContributor};
@@ -41,7 +31,7 @@ import java.util.Collections;
 @ExtensionImpl
 public class PyGotoSymbolContributor implements GotoSymbolContributor, PossiblyDumbAware {
     @Override
-    public void processNames(Processor<String> processor, SearchScope searchScope, @Nullable IdFilter filter) {
+    public void processNames(Predicate<String> processor, SearchScope searchScope, @Nullable IdFilter filter) {
         ProjectAwareSearchScope scope = (ProjectAwareSearchScope) searchScope;
         FileBasedIndex fileIndex = FileBasedIndex.getInstance();
         StubIndex stubIndex = StubIndex.getInstance();
@@ -68,9 +58,7 @@ public class PyGotoSymbolContributor implements GotoSymbolContributor, PossiblyD
     }
 
     @Override
-    public void processElementsWithName(String name,
-                                        Processor<NavigationItem> processor,
-                                        FindSymbolParameters parameters) {
+    public void processElementsWithName(String name, Predicate<NavigationItem> processor, FindSymbolParameters parameters) {
         Project project = parameters.getProject();
         GlobalSearchScope scope = PySearchUtilBase.excludeSdkTestScope((GlobalSearchScope) parameters.getSearchScope());
         IdFilter filter = parameters.getIdFilter();
@@ -81,7 +69,7 @@ public class PyGotoSymbolContributor implements GotoSymbolContributor, PossiblyD
         DumbModeAccessType.RELIABLE_DATA_ONLY.ignoreDumbMode(() -> {
             if (!fileIndex.getFilesWithKey(PyModuleNameIndex.NAME, Collections.singleton(name), file -> {
                 PsiFile psiFile = psiManager.findFile(file);
-                return !(psiFile instanceof PyFile) || processor.process(psiFile);
+                return !(psiFile instanceof PyFile) || processor.test(psiFile);
             }, scope)) {
                 return;
             }
@@ -97,7 +85,7 @@ public class PyGotoSymbolContributor implements GotoSymbolContributor, PossiblyD
             if (!stubIndex.processElements(PyTypeAliasNameIndex.KEY, name, project, scope, filter, PyTypeAliasStatement.class, processor)) {
                 return;
             }
-            PyClassAttributesIndex.findClassAndInstanceAttributes(name, project, scope).forEach(processor::process);
+            PyClassAttributesIndex.findClassAndInstanceAttributes(name, project, scope).forEach(processor::test);
         });
     }
 
