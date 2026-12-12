@@ -1,39 +1,7 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.psi.impl;
 
-import consulo.language.psi.stub.PsiFileStub;
-import consulo.language.impl.ast.FileElement;
 import com.google.common.collect.Maps;
-import consulo.language.impl.psi.PsiFileBase;
-import consulo.platform.base.icon.PlatformIconGroup;
-import consulo.ui.image.Image;
-import consulo.localize.LocalizeValue;
-import consulo.language.Language;
-import consulo.navigation.ItemPresentation;
-import consulo.virtualFileSystem.fileType.FileType;
-import consulo.module.content.ProjectFileIndex;
-import consulo.util.dataholder.Key;
-import consulo.application.util.RecursionManager;
-import consulo.util.io.FileUtil;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.language.file.FileViewProvider;
-import consulo.language.psi.PsiComment;
-import consulo.language.psi.PsiDirectory;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiElementVisitor;
-import consulo.language.psi.PsiInvalidElementAccessException;
-import consulo.language.psi.PsiNamedElement;
-import consulo.language.psi.PsiWhiteSpace;
-import consulo.language.psi.resolve.ResolveState;
-import consulo.language.psi.resolve.DelegatingScopeProcessor;
-import consulo.language.psi.resolve.PsiScopeProcessor;
-import consulo.language.psi.stub.StubElement;
-import consulo.language.psi.PsiModificationTracker;
-import consulo.language.psi.util.QualifiedName;
-import consulo.language.util.IncorrectOperationException;
-import consulo.application.util.function.Processor;
-import consulo.util.collection.ContainerUtil;
 import com.jetbrains.python.PyLanguageFacadeKt;
 import com.jetbrains.python.PyNames;
 import com.jetbrains.python.PythonFileType;
@@ -41,62 +9,50 @@ import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.ast.PyAstElementVisitor;
 import com.jetbrains.python.impl.codeInsight.controlflow.ControlFlowCache;
 import com.jetbrains.python.impl.documentation.docstrings.DocStringUtil;
-import com.jetbrains.python.psi.FutureFeature;
-import com.jetbrains.python.psi.LanguageLevel;
-import com.jetbrains.python.psi.PyAugAssignmentStatement;
-import com.jetbrains.python.psi.PyBinaryExpression;
-import com.jetbrains.python.psi.PyCallExpression;
-import com.jetbrains.python.psi.PyClass;
-import com.jetbrains.python.psi.PyCompoundStatement;
-import com.jetbrains.python.psi.PyElement;
-import com.jetbrains.python.psi.PyElementVisitor;
-import com.jetbrains.python.psi.PyExceptPart;
-import com.jetbrains.python.psi.PyExpression;
-import com.jetbrains.python.psi.PyExpressionStatement;
-import com.jetbrains.python.psi.PyFile;
-import com.jetbrains.python.psi.PyFromImportStatement;
-import com.jetbrains.python.psi.PyFunction;
-import com.jetbrains.python.psi.PyImportElement;
-import com.jetbrains.python.psi.PyImportStatement;
-import com.jetbrains.python.psi.PyImportedNameDefiner;
-import com.jetbrains.python.psi.PyKeywordArgument;
-import com.jetbrains.python.psi.PyQualifiedExpression;
-import com.jetbrains.python.psi.PyRecursiveElementVisitor;
-import com.jetbrains.python.psi.PyReferenceExpression;
-import com.jetbrains.python.psi.PyStarImportElement;
-import com.jetbrains.python.psi.PyStatement;
-import com.jetbrains.python.psi.PyStringLiteralExpression;
-import com.jetbrains.python.psi.PyTargetExpression;
-import com.jetbrains.python.psi.PyTypeAliasStatement;
-import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.impl.inspections.PythonVisitorFilter;
-import com.jetbrains.python.psi.StructuredDocString;
+import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.impl.psi.impl.references.PyReferenceImpl;
 import com.jetbrains.python.impl.psi.impl.stubs.PyVersionSpecificStubBaseKt;
-import com.jetbrains.python.impl.psi.resolve.ImportedResolveResult;
-import com.jetbrains.python.impl.psi.resolve.PyResolveImportUtil;
-import com.jetbrains.python.impl.psi.resolve.PyResolveProcessor;
-import com.jetbrains.python.impl.psi.resolve.QualifiedNameFinder;
-import com.jetbrains.python.psi.resolve.RatedResolveResult;
-import com.jetbrains.python.impl.psi.resolve.VariantsProcessor;
-import com.jetbrains.python.psi.stubs.PyFileStub;
+import com.jetbrains.python.impl.psi.resolve.*;
 import com.jetbrains.python.impl.psi.types.PyModuleType;
+import com.jetbrains.python.impl.pyi.PyiUtil;
+import com.jetbrains.python.psi.*;
+import com.jetbrains.python.psi.resolve.RatedResolveResult;
+import com.jetbrains.python.psi.stubs.PyFileStub;
 import com.jetbrains.python.psi.types.PyType;
 import com.jetbrains.python.psi.types.TypeEvalContext;
-import com.jetbrains.python.impl.pyi.PyiUtil;
+import consulo.application.util.RecursionManager;
+import consulo.language.Language;
+import consulo.language.file.FileViewProvider;
+import consulo.language.impl.ast.FileElement;
+import consulo.language.impl.psi.PsiFileBase;
+import consulo.language.psi.*;
+import consulo.language.psi.resolve.DelegatingScopeProcessor;
+import consulo.language.psi.resolve.PsiScopeProcessor;
+import consulo.language.psi.resolve.ResolveState;
+import consulo.language.psi.stub.PsiFileStub;
+import consulo.language.psi.stub.StubElement;
+import consulo.language.psi.util.QualifiedName;
+import consulo.language.util.IncorrectOperationException;
+import consulo.localize.LocalizeValue;
+import consulo.module.content.ProjectFileIndex;
+import consulo.navigation.ItemPresentation;
+import consulo.platform.base.icon.PlatformIconGroup;
+import consulo.ui.image.Image;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.dataholder.Key;
+import consulo.util.io.FileUtil;
+import consulo.virtualFileSystem.VirtualFile;
+import consulo.virtualFileSystem.fileType.FileType;
+import consulo.virtualFileSystem.util.VirtualFileUtil;
 import one.util.streamex.StreamEx;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.lang.ref.SoftReference;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 public class PyFileImpl extends PsiFileBase implements PyFile {
     protected volatile @Nullable PyType myType;
@@ -154,9 +110,9 @@ public class PyFileImpl extends PsiFileBase implements PyFile {
         private static boolean processDeclarations(PsiElement element,
                 @Nullable StubElement<?> stub,
                 LanguageLevel languageLevel,
-                Processor<? super PsiElement> processor) {
+                Predicate<? super PsiElement> processor) {
             for (PsiElement child : collectAllChildren(element, stub, languageLevel)) {
-                if (!processor.process(child)) {
+                if (!processor.test(child)) {
                     return false;
                 }
                 if (child instanceof PyExceptPart part) {

@@ -1,81 +1,37 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.psi.impl;
 
-import consulo.ui.image.Image;
-import consulo.platform.base.icon.PlatformIconGroup;
-import com.jetbrains.python.psi.impl.PyTypeProvider;
-import com.jetbrains.python.psi.impl.PyPsiUtils;
-
-import consulo.language.ast.ASTNode;
-import consulo.navigation.ItemPresentation;
-import consulo.util.lang.ref.Ref;
-import consulo.language.psi.ContributedReferenceHost;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.PsiReference;
-import consulo.language.psi.PsiReferenceService;
-import consulo.language.psi.ReferenceProvidersRegistry;
-import consulo.language.psi.scope.LocalSearchScope;
-import consulo.content.scope.SearchScope;
-import consulo.language.psi.stub.IStubElementType;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
-import consulo.application.util.function.Processor;
-import consulo.util.collection.ContainerUtil;
 import com.jetbrains.python.PyNames;
-import com.jetbrains.python.impl.PyStubElementTypes;
 import com.jetbrains.python.ast.PyAstFunction;
 import com.jetbrains.python.codeInsight.controlflow.ScopeOwner;
+import com.jetbrains.python.impl.PyStubElementTypes;
 import com.jetbrains.python.impl.codeInsight.dataflow.scope.ScopeUtil;
-import com.jetbrains.python.psi.PyAnnotation;
-import com.jetbrains.python.psi.PyArgumentList;
-import com.jetbrains.python.psi.PyBinaryExpression;
-import com.jetbrains.python.psi.PyCallExpression;
-import com.jetbrains.python.psi.PyCallable;
-import com.jetbrains.python.psi.PyClass;
-import com.jetbrains.python.psi.PyConditionalExpression;
-import com.jetbrains.python.psi.PyElement;
-import com.jetbrains.python.psi.PyElementVisitor;
-import com.jetbrains.python.psi.PyExpression;
-import com.jetbrains.python.psi.PyForStatement;
-import com.jetbrains.python.psi.PyFunction;
-import com.jetbrains.python.psi.PyIfPart;
-import com.jetbrains.python.psi.PyIfStatement;
-import com.jetbrains.python.psi.PyLambdaExpression;
-import com.jetbrains.python.psi.PyMatchStatement;
-import com.jetbrains.python.psi.PyNamedParameter;
-import com.jetbrains.python.psi.PyParameterList;
-import com.jetbrains.python.psi.PyQualifiedExpression;
-import com.jetbrains.python.psi.PyRecursiveElementVisitor;
-import com.jetbrains.python.psi.PyReferenceExpression;
-import com.jetbrains.python.psi.PyTargetExpression;
 import com.jetbrains.python.impl.psi.PyUtil;
+import com.jetbrains.python.impl.psi.types.*;
+import com.jetbrains.python.psi.*;
+import com.jetbrains.python.psi.impl.PyPsiUtils;
+import com.jetbrains.python.psi.impl.PyTypeProvider;
 import com.jetbrains.python.psi.resolve.PyResolveContext;
 import com.jetbrains.python.psi.stubs.PyAnnotationOwnerStub;
 import com.jetbrains.python.psi.stubs.PyNamedParameterStub;
-import com.jetbrains.python.psi.types.PyAnyType;
-import com.jetbrains.python.psi.types.PyCallableParameter;
-import com.jetbrains.python.impl.psi.types.PyCallableParameterImpl;
-import com.jetbrains.python.impl.psi.types.PyClassTypeImpl;
-import com.jetbrains.python.psi.types.PyFunctionType;
-import com.jetbrains.python.impl.psi.types.PySelfType;
-import com.jetbrains.python.impl.psi.types.PyStructuralType;
-import com.jetbrains.python.impl.psi.types.PyTupleType;
-import com.jetbrains.python.psi.types.PyType;
-import com.jetbrains.python.impl.psi.types.PyTypeUtil;
-import com.jetbrains.python.impl.psi.types.PyUnionType;
-import com.jetbrains.python.psi.types.TypeEvalContext;
+import com.jetbrains.python.psi.types.*;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.content.scope.SearchScope;
+import consulo.language.ast.ASTNode;
+import consulo.language.psi.*;
+import consulo.language.psi.scope.LocalSearchScope;
+import consulo.language.psi.stub.IStubElementType;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.language.util.IncorrectOperationException;
+import consulo.navigation.ItemPresentation;
+import consulo.platform.base.icon.PlatformIconGroup;
+import consulo.ui.image.Image;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.lang.ref.Ref;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static com.jetbrains.python.impl.psi.types.PyNoneTypeKt.isNoneType;
@@ -101,6 +57,7 @@ public class PyNamedParameterImpl extends PyBaseElementImpl<PyNamedParameterStub
     }
 
     @Override
+    @RequiredReadAction
     public @Nullable String getName() {
         PyNamedParameterStub stub = getStub();
         if (stub != null) {
@@ -112,6 +69,7 @@ public class PyNamedParameterImpl extends PyBaseElementImpl<PyNamedParameterStub
     }
 
     @Override
+    @RequiredReadAction
     public int getTextOffset() {
         return PyNamedParameter.super.getTextOffset();
     }
@@ -514,7 +472,8 @@ public class PyNamedParameterImpl extends PyBaseElementImpl<PyNamedParameterStub
         return Collections.emptyList();
     }
 
-    private static void processLocalCalls(PyCallable function, Processor<? super PyCallExpression> processor) {
+    @RequiredReadAction
+    private static void processLocalCalls(PyCallable function, Predicate<? super PyCallExpression> processor) {
         PsiFile file = function.getContainingFile();
         String name = function.getName();
         if (file != null && name != null) {
@@ -524,7 +483,7 @@ public class PyNamedParameterImpl extends PyBaseElementImpl<PyNamedParameterStub
                 PsiReference ref = file.findReferenceAt(pos);
                 if (ref != null && ref.isReferenceTo(function)) {
                     PyCallExpression expr = PsiTreeUtil.getParentOfType(file.findElementAt(pos), PyCallExpression.class);
-                    if (expr != null && !processor.process(expr)) {
+                    if (expr != null && !processor.test(expr)) {
                         return;
                     }
                 }
@@ -538,6 +497,7 @@ public class PyNamedParameterImpl extends PyBaseElementImpl<PyNamedParameterStub
     }
 
     @Override
+    @RequiredReadAction
     public SearchScope getUseScope() {
         ScopeOwner owner = ScopeUtil.getScopeOwner(this);
         if (owner instanceof PyFunction) {
@@ -547,6 +507,7 @@ public class PyNamedParameterImpl extends PyBaseElementImpl<PyNamedParameterStub
     }
 
     @Override
+    @RequiredReadAction
     public @Nullable String getTypeCommentAnnotation() {
         return getTypeCommentAnnotationFromStubOrPsi(this);
     }

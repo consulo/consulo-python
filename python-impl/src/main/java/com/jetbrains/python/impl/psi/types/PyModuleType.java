@@ -2,70 +2,45 @@
 package com.jetbrains.python.impl.psi.types;
 
 import com.google.common.collect.ImmutableSet;
-import consulo.language.editor.completion.lookup.LookupElement;
-import consulo.language.editor.completion.lookup.LookupElementBuilder;
-import consulo.language.content.FileIndexFacade;
-import consulo.util.lang.function.Condition;
-import consulo.application.util.SystemInfo;
-import consulo.util.io.FileUtil;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.language.psi.PsiDirectory;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.PsiFileSystemItem;
-import consulo.language.psi.PsiInvalidElementAccessException;
-import consulo.language.psi.PsiNamedElement;
-import consulo.language.psi.resolve.ResolveState;
-import consulo.language.psi.resolve.PsiScopeProcessor;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.psi.util.QualifiedName;
-import consulo.util.lang.lazy.LazyValue;
-import consulo.util.lang.ObjectUtil;
-import consulo.language.util.ProcessingContext;
-import java.util.function.Predicate;
-import consulo.util.collection.ContainerUtil;
 import com.jetbrains.python.PyNames;
 import com.jetbrains.python.codeInsight.PyCustomMember;
-import com.jetbrains.python.impl.codeInsight.completion.PyCompletionUtilsKt;
 import com.jetbrains.python.codeInsight.controlflow.ScopeOwner;
+import com.jetbrains.python.impl.codeInsight.completion.PyCompletionUtilsKt;
 import com.jetbrains.python.impl.codeInsight.dataflow.scope.ScopeUtil;
 import com.jetbrains.python.impl.codeInsight.mlcompletion.PyCompletionMlElementInfo;
 import com.jetbrains.python.impl.codeInsight.mlcompletion.PyCompletionMlElementKind;
-import com.jetbrains.python.psi.AccessDirection;
-import com.jetbrains.python.psi.PyExpression;
-import com.jetbrains.python.psi.PyFile;
-import com.jetbrains.python.psi.PyFromImportStatement;
-import com.jetbrains.python.psi.PyImportElement;
-import com.jetbrains.python.psi.PyImportStatement;
-import com.jetbrains.python.psi.PyImportStatementBase;
-import com.jetbrains.python.psi.PyQualifiedNameOwner;
-import com.jetbrains.python.psi.PyStatement;
 import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.impl.psi.impl.PyImportedModule;
-import com.jetbrains.python.psi.impl.PyPsiUtils;
 import com.jetbrains.python.impl.psi.impl.ResolveResultList;
 import com.jetbrains.python.impl.psi.resolve.CompletionVariantsProcessor;
-import com.jetbrains.python.psi.resolve.PointInImport;
-import com.jetbrains.python.psi.resolve.PyResolveContext;
 import com.jetbrains.python.impl.psi.resolve.PyResolveUtil;
 import com.jetbrains.python.impl.psi.resolve.QualifiedNameFinder;
-import com.jetbrains.python.psi.resolve.RatedResolveResult;
 import com.jetbrains.python.impl.psi.resolve.ResolveImportUtil;
+import com.jetbrains.python.psi.*;
+import com.jetbrains.python.psi.impl.PyPsiUtils;
+import com.jetbrains.python.psi.resolve.PointInImport;
+import com.jetbrains.python.psi.resolve.PyResolveContext;
+import com.jetbrains.python.psi.resolve.RatedResolveResult;
+import com.jetbrains.python.psi.types.*;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.language.content.FileIndexFacade;
+import consulo.language.editor.completion.lookup.LookupElement;
+import consulo.language.editor.completion.lookup.LookupElementBuilder;
+import consulo.language.psi.*;
+import consulo.language.psi.resolve.ResolveState;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.language.psi.util.QualifiedName;
+import consulo.language.util.ProcessingContext;
+import consulo.platform.Platform;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.io.FileUtil;
+import consulo.util.lang.ObjectUtil;
+import consulo.util.lang.lazy.LazyValue;
+import consulo.virtualFileSystem.VirtualFile;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-import com.jetbrains.python.psi.types.PyClassType;
-import com.jetbrains.python.psi.types.PyModuleMembersProvider;
-import com.jetbrains.python.psi.types.PyOverridingModuleMembersProvider;
-import com.jetbrains.python.psi.types.PyType;
-import com.jetbrains.python.psi.types.PyTypeVisitor;
-import com.jetbrains.python.psi.types.TypeEvalContext;
+import java.util.*;
+import java.util.function.Predicate;
 
 import static com.jetbrains.python.impl.psi.PyUtil.inSameFile;
 
@@ -83,6 +58,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
     }
 
     @Override
+    @RequiredReadAction
     public String toString() {
         return "PyModuleType(" + myModule.getName() + ")";
     }
@@ -96,6 +72,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
     }
 
     @Override
+    @RequiredReadAction
     public @Nullable List<? extends RatedResolveResult> resolveMember(String name,
                                                                       @Nullable PyExpression location,
                                                                       AccessDirection direction,
@@ -103,6 +80,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
         return resolveModuleMember(name, location, direction, resolveContext);
     }
 
+    @RequiredReadAction
     public @Nullable List<? extends RatedResolveResult> resolveModuleMember(String name,
                                                                             @Nullable PsiElement scopeOwner,
                                                                             AccessDirection direction,
@@ -117,6 +95,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
         return resolveMemberInPackageOrModule(null, myModule, name, scopeOwner, resolveContext);
     }
 
+    @RequiredReadAction
     public static @Nullable List<? extends RatedResolveResult> resolveMemberInPackageOrModule(@Nullable PyImportedModule importedModule,
                                                                                               PsiFileSystemItem anchor,
                                                                                               String name,
@@ -140,7 +119,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
 
         if (PyUtil.isPackage(anchor, location)) {
             ResolveResultList implicitMembers = new ResolveResultList();
-            processImplicitPackageMembers(anchor, location, importedModule, n -> name.endsWith(n), results -> {
+            processImplicitPackageMembers(anchor, location, importedModule, name::endsWith, results -> {
                 implicitMembers.addAll(convertDirsToInit(results));
                 return implicitMembers.isEmpty();
             }, resolveContext);
@@ -158,6 +137,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
         return null;
     }
 
+    @RequiredReadAction
     private static void processImplicitPackageMembers(PsiFileSystemItem anchor,
                                                       @Nullable PsiElement location,
                                                       @Nullable PyImportedModule importedModule,
@@ -224,6 +204,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
         }
     }
 
+    @RequiredReadAction
     private static boolean processImplicitlyImportedByImportElements(PsiFileSystemItem anchor,
                                                                      PsiElement footHold,
                                                                      List<PyImportElement> importElements,
@@ -248,6 +229,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
         return true;
     }
 
+    @RequiredReadAction
     private static void processImplicitlyImportedByLocation(PsiFileSystemItem anchor,
                                                             PsiElement location,
                                                             Predicate<String> filter,
@@ -322,9 +304,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
         return null;
     }
 
-    private static @Nullable PsiElement resolveByOverridingMembersProviders(PyFile module,
-                                                                            String name,
-                                                                            PyResolveContext resolveContext) {
+    private static @Nullable PsiElement resolveByOverridingMembersProviders(PyFile module, String name, PyResolveContext resolveContext) {
         for (PyModuleMembersProvider provider : PyModuleMembersProvider.EP_NAME.getExtensionList()) {
             if (provider instanceof PyOverridingModuleMembersProvider) {
                 PsiElement element = provider.resolveMember(module, name, resolveContext);
@@ -336,7 +316,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
         return null;
     }
 
-
+    @RequiredReadAction
     private static List<QualifiedName> getImportedQNames(PyImportElement element) {
         List<QualifiedName> importedQNames = new ArrayList<>();
         PyStatement stmt = element.getContainingImportStatement();
@@ -404,15 +384,17 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
 
     private static List<PyImportElement> getVisibleImports(ScopeOwner owner) {
         List<PyImportElement> visibleImports = new ArrayList<>();
-        PyResolveUtil.scopeCrawlUp(new PsiScopeProcessor() {
-            @Override
-            public boolean execute(PsiElement element, ResolveState state) {
-                if (element instanceof PyImportElement) {
-                    visibleImports.add((PyImportElement)element);
+        PyResolveUtil.scopeCrawlUp(
+            (element, state) -> {
+                if (element instanceof PyImportElement importElem) {
+                    visibleImports.add(importElem);
                 }
                 return true;
-            }
-        }, owner, null, null);
+            },
+            owner,
+            null,
+            null
+        );
         return visibleImports;
     }
 
@@ -421,6 +403,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
      * @return a list of submodules of the specified module directory, either files or dirs, for easier naming; may contain file names
      * not suitable for import.
      */
+    @RequiredReadAction
     private static List<PsiFileSystemItem> getSubmodulesList(PsiDirectory directory, @Nullable PsiElement anchor) {
         List<PsiFileSystemItem> result = new ArrayList<>();
 
@@ -442,12 +425,13 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
     }
 
     private static boolean isExcluded(PsiFileSystemItem file) {
-        return FileIndexFacade.getInstance(file.getProject()).isExcludedFile(file.getVirtualFile());
+        VirtualFile virtualFile = file.getVirtualFile();
+        return virtualFile != null && FileIndexFacade.getInstance(file.getProject()).isExcludedFile(virtualFile);
     }
 
     private static boolean isBinaryModule(String filename) {
         String ext = FileUtil.getExtension(filename);
-        if (SystemInfo.isWindows) {
+        if (Platform.current().os().isWindows()) {
             return "pyd".equalsIgnoreCase(ext);
         }
         else {
@@ -456,12 +440,14 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
     }
 
     @Override
+    @RequiredReadAction
     public Object[] getCompletionVariants(String completionPrefix, PsiElement location, ProcessingContext context) {
         TypeEvalContext typeEvalContext = TypeEvalContext.codeCompletion(location.getProject(), location.getContainingFile());
         List<LookupElement> result = getCompletionVariantsAsLookupElements(location, context, false, false, typeEvalContext);
         return result.toArray();
     }
 
+    @RequiredReadAction
     public List<LookupElement> getCompletionVariantsAsLookupElements(PsiElement location,
                                                                               ProcessingContext context,
                                                                               boolean wantAllSubmodules,
@@ -530,9 +516,8 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
     private static CompletionVariantsProcessor createCompletionVariantsProcessor(PsiElement location,
                                                                                           boolean suppressParentheses,
                                                                                           PointInImport point) {
-        Condition<PsiElement> nodeFilter =
-            psiElement -> !(psiElement instanceof PyImportElement) ||
-                          PsiTreeUtil.getParentOfType(psiElement, PyImportStatementBase.class) instanceof PyFromImportStatement;
+        Predicate<PsiElement> nodeFilter = psiElement -> !(psiElement instanceof PyImportElement)
+            || PsiTreeUtil.getParentOfType(psiElement, PyImportStatementBase.class) instanceof PyFromImportStatement;
 
         return new CompletionVariantsProcessor(location,
                                                nodeFilter,
@@ -541,6 +526,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
                                                suppressParentheses);
     }
 
+    @RequiredReadAction
     public static List<LookupElement> collectImportedSubmodulesAsLookupElements(PsiFileSystemItem pyPackage,
                                                                                          PsiElement location,
                                                                                          @Nullable Set<? super String> existingNames) {
@@ -566,6 +552,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
     }
 
 
+    @RequiredReadAction
     public static List<LookupElement> getSubModuleVariants(@Nullable PsiDirectory directory,
                                                                     PsiElement location,
                                                                     @Nullable Set<? super String> namesAlready) {
@@ -590,6 +577,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
         return result;
     }
 
+    @RequiredReadAction
     public static @Nullable LookupElementBuilder buildFileLookupElement(PsiFile file,
                                                                         PsiFileSystemItem item,
                                                                         @Nullable Set<? super String> existingNames) {
@@ -620,6 +608,7 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
     }
 
     @Override
+    @RequiredReadAction
     public void assertValid(String message) {
         if (!myModule.isValid()) {
             throw new PsiInvalidElementAccessException(myModule, myModule.getClass() + ": " + message);
@@ -636,14 +625,9 @@ public class PyModuleType implements PyType { // Modules don't descend from obje
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (!(o instanceof PyModuleType type)) {
-            return false;
-        }
-        return myModule.equals(type.myModule);
+    public boolean equals(@Nullable Object o) {
+        return this == o
+            || o instanceof PyModuleType type && myModule.equals(type.myModule);
     }
 
     @Override

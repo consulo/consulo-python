@@ -1,135 +1,79 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.psi.impl;
 
-import consulo.util.collection.Lists;
-import com.jetbrains.python.psi.impl.PyPsiUtils;
-import consulo.language.editor.completion.CompletionUtilCore;
-import com.jetbrains.python.impl.codeInsight.InitVarInfo;
-import consulo.language.ast.ASTNode;
-import consulo.navigation.ItemPresentation;
-import consulo.util.lang.Comparing;
-import consulo.application.util.NotNullLazyValue;
-import consulo.util.lang.ref.Ref;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.PsiReference;
-import consulo.language.psi.resolve.ResolveState;
-import consulo.language.psi.StubBasedPsiElement;
-import consulo.language.psi.resolve.PsiScopeProcessor;
-import consulo.language.psi.scope.LocalSearchScope;
-import consulo.content.scope.SearchScope;
-import consulo.language.psi.stub.IStubElementType;
-import consulo.language.psi.stub.StubElement;
-import consulo.language.ast.TokenSet;
-import consulo.application.util.CachedValueProvider.Result;
-import consulo.application.util.CachedValuesManager;
-import consulo.application.util.ParameterizedCachedValue;
-import consulo.language.psi.PsiModificationTracker;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.psi.util.QualifiedName;
-import consulo.platform.base.icon.PlatformIconGroup;
-import consulo.ui.image.Image;
-import consulo.localize.LocalizeValue;
-import consulo.util.collection.ArrayFactory;
-import consulo.util.collection.ArrayUtil;
-import consulo.language.util.IncorrectOperationException;
-import consulo.application.util.function.Processor;
-import consulo.util.collection.ContainerUtil;
-import consulo.util.collection.MultiMap;
-import com.jetbrains.python.impl.PyCustomType;
 import com.jetbrains.python.PyElementTypes;
 import com.jetbrains.python.PyLanguageFacadeKt;
 import com.jetbrains.python.PyNames;
-import com.jetbrains.python.impl.PyStubElementTypes;
 import com.jetbrains.python.PythonDialectsTokenSetProvider;
 import com.jetbrains.python.ast.PyAstFunction.Modifier;
 import com.jetbrains.python.ast.impl.PyUtilCore;
+import com.jetbrains.python.codeInsight.controlflow.ScopeOwner;
+import com.jetbrains.python.impl.PyCustomType;
+import com.jetbrains.python.impl.PyStubElementTypes;
+import com.jetbrains.python.impl.codeInsight.InitVarInfo;
 import com.jetbrains.python.impl.codeInsight.PyDataclassParameters;
 import com.jetbrains.python.impl.codeInsight.controlflow.ControlFlowCache;
-import com.jetbrains.python.codeInsight.controlflow.ScopeOwner;
 import com.jetbrains.python.impl.codeInsight.dataflow.scope.ScopeUtil;
 import com.jetbrains.python.impl.codeInsight.typing.PyTypingTypeProvider;
 import com.jetbrains.python.impl.documentation.docstrings.DocStringUtil;
-import com.jetbrains.python.psi.AccessDirection;
-import com.jetbrains.python.psi.LanguageLevel;
-import com.jetbrains.python.psi.Property;
-import com.jetbrains.python.psi.PyArgumentList;
-import com.jetbrains.python.psi.PyAssignmentStatement;
-import com.jetbrains.python.psi.PyCallExpression;
-import com.jetbrains.python.psi.PyCallable;
-import com.jetbrains.python.psi.PyClass;
-import com.jetbrains.python.psi.PyDecorator;
-import com.jetbrains.python.psi.PyDecoratorList;
-import com.jetbrains.python.psi.PyElement;
-import com.jetbrains.python.psi.PyElementVisitor;
-import com.jetbrains.python.psi.PyExpression;
-import com.jetbrains.python.psi.PyFile;
-import com.jetbrains.python.psi.PyFunction;
-import com.jetbrains.python.psi.PyKeywordArgument;
 import com.jetbrains.python.impl.psi.PyKnownDecorator;
 import com.jetbrains.python.impl.psi.PyKnownDecoratorUtil;
 import com.jetbrains.python.impl.psi.PyKnownDecorators;
-import com.jetbrains.python.psi.PyNoneLiteralExpression;
-import com.jetbrains.python.psi.PyParameter;
-import com.jetbrains.python.psi.PyPossibleClassMember;
-import com.jetbrains.python.psi.PyRecursiveElementVisitor;
-import com.jetbrains.python.psi.PyReferenceExpression;
-import com.jetbrains.python.psi.PyStatementList;
-import com.jetbrains.python.psi.PyStringLiteralExpression;
-import com.jetbrains.python.psi.PySubscriptionExpression;
-import com.jetbrains.python.psi.PyTargetExpression;
-import com.jetbrains.python.psi.PyTypeDeclarationStatement;
-import com.jetbrains.python.psi.PyTypeParameterList;
-import com.jetbrains.python.psi.PyTypedElement;
 import com.jetbrains.python.impl.psi.PyUtil;
-import com.jetbrains.python.psi.PyWithItem;
-import com.jetbrains.python.psi.PyWithStatement;
-import com.jetbrains.python.psi.StructuredDocString;
 import com.jetbrains.python.impl.psi.impl.stubs.PyClassElementType;
 import com.jetbrains.python.impl.psi.impl.stubs.PyVersionSpecificStubBaseKt;
-import com.jetbrains.python.psi.resolve.PyResolveContext;
 import com.jetbrains.python.impl.psi.resolve.PyResolveUtil;
 import com.jetbrains.python.impl.psi.resolve.QualifiedNameFinder;
-import com.jetbrains.python.psi.resolve.RatedResolveResult;
 import com.jetbrains.python.impl.psi.stubs.PropertyStubStorage;
+import com.jetbrains.python.impl.psi.types.PyClassTypeImpl;
+import com.jetbrains.python.impl.psi.types.PyTypeUtil;
+import com.jetbrains.python.impl.pyi.PyiUtil;
+import com.jetbrains.python.psi.*;
+import com.jetbrains.python.psi.impl.PyPsiUtils;
+import com.jetbrains.python.psi.resolve.PyResolveContext;
+import com.jetbrains.python.psi.resolve.RatedResolveResult;
 import com.jetbrains.python.psi.stubs.PyClassStub;
 import com.jetbrains.python.psi.stubs.PyFunctionStub;
 import com.jetbrains.python.psi.stubs.PyTargetExpressionStub;
-import com.jetbrains.python.psi.types.PyAnyType;
-import com.jetbrains.python.psi.types.PyClassLikeType;
-import com.jetbrains.python.psi.types.PyClassType;
-import com.jetbrains.python.impl.psi.types.PyClassTypeImpl;
-import com.jetbrains.python.psi.types.PyType;
-import com.jetbrains.python.impl.psi.types.PyTypeUtil;
-import com.jetbrains.python.psi.types.TypeEvalContext;
-import com.jetbrains.python.impl.pyi.PyiUtil;
+import com.jetbrains.python.psi.types.*;
 import com.jetbrains.python.toolbox.Maybe;
+import consulo.application.util.CachedValueProvider.Result;
+import consulo.application.util.CachedValuesManager;
+import consulo.application.util.NotNullLazyValue;
+import consulo.application.util.ParameterizedCachedValue;
+import consulo.content.scope.SearchScope;
+import consulo.language.ast.ASTNode;
+import consulo.language.ast.TokenSet;
+import consulo.language.editor.completion.CompletionUtilCore;
+import consulo.language.psi.*;
+import consulo.language.psi.resolve.PsiScopeProcessor;
+import consulo.language.psi.resolve.ResolveState;
+import consulo.language.psi.scope.LocalSearchScope;
+import consulo.language.psi.stub.IStubElementType;
+import consulo.language.psi.stub.StubElement;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.language.psi.util.QualifiedName;
+import consulo.language.util.IncorrectOperationException;
+import consulo.localize.LocalizeValue;
+import consulo.navigation.ItemPresentation;
+import consulo.platform.base.icon.PlatformIconGroup;
+import consulo.ui.image.Image;
+import consulo.util.collection.*;
+import consulo.util.lang.Comparing;
+import consulo.util.lang.ref.Ref;
 import one.util.streamex.StreamEx;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.*;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
-import static consulo.util.lang.StringUtil.join;
-import static consulo.util.lang.StringUtil.notNullize;
 import static com.jetbrains.python.impl.codeInsight.PyDataclassesKt.getDataclassInitVars;
 import static com.jetbrains.python.impl.codeInsight.PyDataclassesKt.parseDataclassParameters;
 import static com.jetbrains.python.impl.psi.PyUtil.as;
 import static com.jetbrains.python.impl.psi.impl.PyDeprecationUtilKt.extractDeprecationMessageFromDecorator;
+import static consulo.util.lang.StringUtil.join;
+import static consulo.util.lang.StringUtil.notNullize;
 import static java.util.Collections.emptySet;
 
 public class PyClassImpl extends PyBaseElementImpl<PyClassStub> implements PyClass {
@@ -684,7 +628,7 @@ public class PyClassImpl extends PyBaseElementImpl<PyClassStub> implements PyCla
         return ContainerUtil.toArray(result, factory);
     }
 
-    public static class NameFinder<T extends PyElement> implements Processor<T> {
+    public static class NameFinder<T extends PyElement> implements Predicate<T> {
         private final TypeEvalContext myContext;
         private T myResult;
         private final String[] myNames;
@@ -706,7 +650,7 @@ public class PyClassImpl extends PyBaseElementImpl<PyClassStub> implements PyCla
         }
 
         @Override
-        public boolean process(T target) {
+        public boolean test(T target) {
             PyClass currentClass = getContainingClass(target);
             // Stop when the current class changes and there was a result
             if (myLastVisitedClass != null && myLastVisitedClass != currentClass && myResult != null) {
@@ -733,12 +677,9 @@ public class PyClassImpl extends PyBaseElementImpl<PyClassStub> implements PyCla
         }
     }
 
-    private static class MultiNameFinder<T extends PyElement> implements Processor<T> {
-
+    private static class MultiNameFinder<T extends PyElement> implements Predicate<T> {
         private final List<T> myResult;
-
         private final String[] myNames;
-
         private @Nullable PyClass myLastVisitedClass;
 
         MultiNameFinder(String ... names) {
@@ -748,7 +689,7 @@ public class PyClassImpl extends PyBaseElementImpl<PyClassStub> implements PyCla
         }
 
         @Override
-        public boolean process(T t) {
+        public boolean test(T t) {
             PyClass currentClass = t instanceof PyPossibleClassMember ? ((PyPossibleClassMember)t).getContainingClass() : null;
             // Stop when the current class changes and there was a result
             if (myLastVisitedClass != null && currentClass != myLastVisitedClass && !myResult.isEmpty()) {
@@ -1996,11 +1937,11 @@ public class PyClassImpl extends PyBaseElementImpl<PyClassStub> implements PyCla
         return context == null ? TypeEvalContext.codeInsightFallback(getProject()) : context;
     }
 
-    private static final class MyAttributesCollector implements Processor<PyTargetExpression> {
+    private static final class MyAttributesCollector implements Predicate<PyTargetExpression> {
         private final List<PyTargetExpression> myAttributes = new ArrayList<>();
 
         @Override
-        public boolean process(PyTargetExpression expression) {
+        public boolean test(PyTargetExpression expression) {
             myAttributes.add(expression);
             return true;
         }

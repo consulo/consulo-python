@@ -1,19 +1,14 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.refactoring.classes;
 
-import consulo.util.lang.function.Condition;
+import com.jetbrains.python.psi.*;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiPolyVariantReference;
 import consulo.language.psi.PsiReference;
 import consulo.language.psi.util.PsiTreeUtil;
-import com.jetbrains.python.psi.PyArgumentList;
-import com.jetbrains.python.psi.PyAssignmentStatement;
-import com.jetbrains.python.psi.PyCallExpression;
-import com.jetbrains.python.psi.PyElement;
-import com.jetbrains.python.psi.PyExpression;
-import com.jetbrains.python.psi.PyRecursiveElementVisitor;
-import com.jetbrains.python.psi.PyReferenceExpression;
-import com.jetbrains.python.psi.PyTargetExpression;
+
+import java.util.function.Predicate;
 
 /**
  * Searches for element in another element's usages.
@@ -34,6 +29,7 @@ final class DependencyVisitor extends PyRecursiveElementVisitor {
     }
 
     @Override
+    @RequiredReadAction
     public void visitPyTargetExpression(PyTargetExpression node) {
         PyExpression value = node.findAssignedValue();
         if (value != null) {
@@ -47,6 +43,7 @@ final class DependencyVisitor extends PyRecursiveElementVisitor {
     }
 
     @Override
+    @RequiredReadAction
     public void visitPyCallExpression(PyCallExpression node) {
         PyExpression callee = node.getCallee();
         if (callee != null) {
@@ -79,8 +76,8 @@ final class DependencyVisitor extends PyRecursiveElementVisitor {
     }
 
     @Override
+    @RequiredReadAction
     public void visitPyReferenceExpression(PyReferenceExpression node) {
-
         PsiPolyVariantReference reference = node.getReference();
         if (reference.isReferenceTo(myElementToFind)) {
             myDependencyFound = true;
@@ -112,9 +109,9 @@ final class DependencyVisitor extends PyRecursiveElementVisitor {
         return myDependencyFound;
     }
 
-    private class PsiElementCondition implements Condition<PsiElement> {
+    private class PsiElementCondition implements Predicate<PsiElement> {
         @Override
-        public boolean value(PsiElement psiElement) {
+        public boolean test(PsiElement psiElement) {
             return psiElement.equals(myElementToFind);
         }
     }

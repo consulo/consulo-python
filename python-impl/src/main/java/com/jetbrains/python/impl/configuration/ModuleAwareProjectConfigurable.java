@@ -33,13 +33,10 @@ import consulo.ui.ex.awt.Splitter;
 import consulo.ui.ex.awt.speedSearch.ListSpeedSearch;
 import consulo.ui.ex.awtUnsafe.TargetAWT;
 import consulo.util.collection.ContainerUtil;
-import consulo.util.lang.function.Condition;
-
 import org.jspecify.annotations.Nullable;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
 import java.awt.*;
 import java.util.HashMap;
 import java.util.List;
@@ -53,7 +50,7 @@ public abstract class ModuleAwareProjectConfigurable<T extends UnnamedConfigurab
   private final Project myProject;
   private final LocalizeValue myDisplayName;
   private final String myHelpTopic;
-  private final Map<Module, T> myModuleConfigurables = new HashMap<Module, T>();
+  private final Map<Module, T> myModuleConfigurables = new HashMap<>();
 
   public ModuleAwareProjectConfigurable(Project project, LocalizeValue displayName, String helpTopic) {
     myProject = project;
@@ -85,12 +82,7 @@ public abstract class ModuleAwareProjectConfigurable<T extends UnnamedConfigurab
         return configurable.createUIComponent(parentDisposable);
       }
     }
-    List<Module> modules = ContainerUtil.filter(ModuleManager.getInstance(myProject).getSortedModules(), new Condition<Module>() {
-      @Override
-      public boolean value(Module module) {
-        return isSuitableForModule(module);
-      }
-    });
+    List<Module> modules = ContainerUtil.filter(ModuleManager.getInstance(myProject).getSortedModules(), this::isSuitableForModule);
     if (modules.size() == 1) {
       Module module = modules.get(0);
       T configurable = createModuleConfigurable(module);
@@ -98,18 +90,13 @@ public abstract class ModuleAwareProjectConfigurable<T extends UnnamedConfigurab
       return configurable.createUIComponent(parentDisposable);
     }
     Splitter splitter = new Splitter(false, 0.25f);
-    final JBList moduleList = new JBList(new CollectionListModel<Module>(modules));
-    new ListSpeedSearch(moduleList, o -> {
-      if (o instanceof Module) {
-        return ((Module)o).getName();
-      }
-      return null;
-    });
+    JBList<Module> moduleList = new JBList<>(new CollectionListModel<>(modules));
+    new ListSpeedSearch<>(moduleList, Module::getName);
     moduleList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
     moduleList.setCellRenderer(new ModuleListCellRenderer());
     splitter.setFirstComponent(new JBScrollPane(moduleList));
-    final CardLayout layout = new CardLayout();
-    final JPanel cardPanel = new JPanel(layout);
+    CardLayout layout = new CardLayout();
+    JPanel cardPanel = new JPanel(layout);
     splitter.setSecondComponent(cardPanel);
     for (Module module : modules) {
       T configurable = createModuleConfigurable(module);
@@ -118,12 +105,9 @@ public abstract class ModuleAwareProjectConfigurable<T extends UnnamedConfigurab
       component.setBorder(new EmptyBorder(0, 0, 0, 0));
       cardPanel.add(component, module.getName());
     }
-    moduleList.addListSelectionListener(new ListSelectionListener() {
-      @Override
-      public void valueChanged(ListSelectionEvent e) {
-        Module value = (Module)moduleList.getSelectedValue();
-        layout.show(cardPanel, value.getName());
-      }
+    moduleList.addListSelectionListener(e -> {
+      Module value = moduleList.getSelectedValue();
+      layout.show(cardPanel, value.getName());
     });
     if (modules.size() > 0) {
       moduleList.setSelectedIndex(0);
@@ -140,6 +124,7 @@ public abstract class ModuleAwareProjectConfigurable<T extends UnnamedConfigurab
   protected abstract T createModuleConfigurable(Module module);
 
   @Override
+  @RequiredUIAccess
   public boolean isModified() {
     for (T configurable : myModuleConfigurables.values()) {
       if (configurable.isModified()) {
@@ -150,6 +135,7 @@ public abstract class ModuleAwareProjectConfigurable<T extends UnnamedConfigurab
   }
 
   @Override
+  @RequiredUIAccess
   public void apply() throws ConfigurationException {
     for (T configurable : myModuleConfigurables.values()) {
       configurable.apply();
@@ -157,6 +143,7 @@ public abstract class ModuleAwareProjectConfigurable<T extends UnnamedConfigurab
   }
 
   @Override
+  @RequiredUIAccess
   public void reset() {
     for (T configurable : myModuleConfigurables.values()) {
       configurable.reset();
@@ -164,6 +151,7 @@ public abstract class ModuleAwareProjectConfigurable<T extends UnnamedConfigurab
   }
 
   @Override
+  @RequiredUIAccess
   public void disposeUIResources() {
     for (T configurable : myModuleConfigurables.values()) {
       configurable.disposeUIResources();

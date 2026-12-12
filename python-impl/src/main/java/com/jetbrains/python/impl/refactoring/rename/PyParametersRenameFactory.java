@@ -13,19 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.jetbrains.python.impl.refactoring.rename;
 
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.language.editor.refactoring.rename.AutomaticRenamer;
 import consulo.localize.LocalizeValue;
 import consulo.python.impl.localize.PyLocalize;
-import consulo.util.lang.Comparing;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.util.PsiTreeUtil;
 import consulo.language.editor.refactoring.rename.AutomaticRenamerFactory;
 import consulo.usage.UsageInfo;
-import consulo.application.util.function.Processor;
 import com.jetbrains.python.codeInsight.PyCodeInsightSettings;
 import com.jetbrains.python.psi.PyFunction;
 import com.jetbrains.python.psi.PyNamedParameter;
@@ -33,6 +31,7 @@ import com.jetbrains.python.psi.PyParameter;
 import com.jetbrains.python.impl.psi.search.PyOverridingMethodsSearch;
 
 import java.util.Collection;
+import java.util.Objects;
 
 /**
  * @author yole
@@ -40,6 +39,7 @@ import java.util.Collection;
 @ExtensionImpl
 public class PyParametersRenameFactory implements AutomaticRenamerFactory {
   @Override
+  @RequiredReadAction
   public boolean isApplicable(PsiElement element) {
     if (element instanceof PyParameter) {
       PyFunction function = PsiTreeUtil.getParentOfType(element, PyFunction.class);
@@ -70,21 +70,17 @@ public class PyParametersRenameFactory implements AutomaticRenamerFactory {
 
   public static class PyParametersRenamer extends AutomaticRenamer
   {
-
-    public PyParametersRenamer(final PyParameter element, String newName) {
+    public PyParametersRenamer(PyParameter element, String newName) {
       PyFunction function = PsiTreeUtil.getParentOfType(element, PyFunction.class);
-      PyOverridingMethodsSearch.search(function, true).forEach(new Processor<PyFunction>() {
-        @Override
-        public boolean process(PyFunction pyFunction) {
-          PyParameter[] parameters = pyFunction.getParameterList().getParameters();
-          for (PyParameter parameter : parameters) {
-            PyNamedParameter named = parameter.getAsNamed();
-            if (named != null && Comparing.equal(named.getName(), element.getName())) {
-              myElements.add(named);
-            }
+      PyOverridingMethodsSearch.search(function, true).forEach(pyFunction -> {
+        PyParameter[] parameters = pyFunction.getParameterList().getParameters();
+        for (PyParameter parameter : parameters) {
+          PyNamedParameter named = parameter.getAsNamed();
+          if (named != null && Objects.equals(named.getName(), element.getName())) {
+            myElements.add(named);
           }
-          return true;
         }
+        return true;
       });
       suggestAllNames(element.getName(), newName);
     }
