@@ -1,6 +1,11 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.hierarchy;
 
+import consulo.annotation.access.RequiredReadAction;
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
 import com.jetbrains.python.psi.PyClass;
 import com.jetbrains.python.psi.PyFunction;
 import consulo.ide.localize.IdeLocalize;
@@ -88,22 +93,16 @@ public class PyHierarchyNodeDescriptor extends HierarchyNodeDescriptor implement
     }
 
     @Override
-    public void navigate(boolean requestFocus) {
-        Navigatable element = getNavigationTarget();
-        if (element != null && element.canNavigate()) {
-            element.navigate(requestFocus);
-        }
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return Navigatable.navigationTo(request -> getNavigationTarget());
     }
 
     @Override
-    public boolean canNavigate() {
+    @RequiredReadAction
+    public NavigateOptions calcNavigateOptions() {
         Navigatable element = getNavigationTarget();
-        return element != null && element.canNavigate();
-    }
-
-    @Override
-    public boolean canNavigateToSource() {
-        return canNavigate();
+        boolean canNavigate = element != null && element.calcNavigateOptions().canNavigate();
+        return NavigateOptions.of(canNavigate, canNavigate);
     }
 
     private @Nullable Navigatable getNavigationTarget() {

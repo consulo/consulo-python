@@ -1,6 +1,10 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl;
 
+import org.jspecify.annotations.Nullable;
+import consulo.undoRedo.CommandProcessor;
+import java.util.function.Consumer;
+import java.util.concurrent.CompletableFuture;
 import consulo.codeEditor.Editor;
 import consulo.fileEditor.FileEditor;
 import consulo.fileEditor.TextEditor;
@@ -19,14 +23,23 @@ public final class PythonTemplateRunner {
         if (virtualFile == null) {
             return;
         }
-        Editor editor = PythonUiService.getInstance().openTextEditor(file.getProject(), virtualFile);
-        if (editor != null) {
-            builder.run(editor, false);
-        }
-        else {
-            // TODO consulo: TemplateBuilder.runNonInteractively missing
-            // builder.runNonInteractively(false);
-        }
+        Project project = file.getProject();
+        runInOpenedEditor(project, PythonUiService.getInstance().openTextEditorAsync(project, virtualFile), editor -> builder.run(editor, false));
+    }
+
+    /**
+     * Runs the action in a write command of its own once the editor is opened. Does nothing when the editor was not opened.
+     */
+    public static void runInOpenedEditor(Project project, CompletableFuture<@Nullable Editor> opening, Consumer<Editor> action) {
+        opening.whenCompleteAsync((editor, error) -> {
+            if (error != null || editor == null || editor.isDisposed() || project.isDisposed()) {
+                return;
+            }
+            CommandProcessor.getInstance().newCommand()
+                .project(project)
+                .inWriteAction()
+                .run(() -> action.accept(editor));
+        }, project.getUIAccess());
     }
 
     public static void runTemplateInSelectedEditor(Project project, PsiElement anchor, TemplateBuilder builder) {
@@ -51,14 +64,9 @@ public final class PythonTemplateRunner {
         if (virtualFile == null) {
             return;
         }
-        Editor editor = PythonUiService.getInstance().openTextEditor(project, virtualFile, offset);
-        if (editor != null) {
+        runInOpenedEditor(project, PythonUiService.getInstance().openTextEditorAsync(project, virtualFile, offset), editor -> {
             Template template = builder.buildInlineTemplate();
             TemplateManager.getInstance(project).startTemplate(editor, template);
-        }
-        else {
-            // TODO consulo: TemplateBuilder.runNonInteractively missing
-            // builder.runNonInteractively(true);
-        }
+        });
     }
 }

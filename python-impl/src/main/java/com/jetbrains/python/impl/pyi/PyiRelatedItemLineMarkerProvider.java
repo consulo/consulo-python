@@ -1,6 +1,7 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.pyi;
 
+import consulo.navigation.NavigationRunner;
 import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.psi.PyClass;
 import com.jetbrains.python.psi.PyElement;
@@ -71,9 +72,11 @@ public final class PyiRelatedItemLineMarkerProvider extends RelatedItemLineMarke
                 int offset = restoredRelatedElement instanceof PsiFile ? -1 : restoredRelatedElement.getTextOffset();
                 VirtualFile virtualFile = PsiUtilCore.getVirtualFile(restoredRelatedElement);
                 if (virtualFile != null && virtualFile.isValid()) {
-                    PsiNavigationSupport.getInstance()
-                        .createNavigatable(restoredRelatedElement.getProject(), virtualFile, offset)
-                        .navigate(true);
+                    NavigationRunner.navigate(
+                        restoredRelatedElement.getProject(),
+                        PsiNavigationSupport.getInstance().createNavigatable(restoredRelatedElement.getProject(), virtualFile, offset),
+                        true
+                    );
                 }
             }, GutterIconRenderer.Alignment.RIGHT, () -> GotoRelatedItem.createItems(Collections.singletonList(relatedElement)));
     }

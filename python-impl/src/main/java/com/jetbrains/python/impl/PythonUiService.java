@@ -1,6 +1,7 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl;
 
+import java.util.concurrent.CompletableFuture;
 import com.jetbrains.python.psi.PyCallExpression;
 import com.jetbrains.python.psi.PyClass;
 import com.jetbrains.python.psi.PyFunction;
@@ -39,16 +40,16 @@ public class PythonUiService {
         return null;
     }
 
-    public @Nullable Editor openTextEditor(Project project, PsiElement anchor) {
-        return null;
+    public CompletableFuture<@Nullable Editor> openTextEditorAsync(Project project, PsiElement anchor) {
+        return CompletableFuture.completedFuture(null);
     }
 
-    public @Nullable Editor openTextEditor(Project project, VirtualFile virtualFile) {
-        return null;
+    public CompletableFuture<@Nullable Editor> openTextEditorAsync(Project project, VirtualFile virtualFile) {
+        return CompletableFuture.completedFuture(null);
     }
 
-    public @Nullable Editor openTextEditor(Project project, VirtualFile virtualFile, int offset) {
-        return null;
+    public CompletableFuture<@Nullable Editor> openTextEditorAsync(Project project, VirtualFile virtualFile, int offset) {
+        return CompletableFuture.completedFuture(null);
     }
 
     public boolean showYesDialog(Project project, String title, String message) {

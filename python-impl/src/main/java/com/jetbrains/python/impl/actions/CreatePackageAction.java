@@ -90,14 +90,14 @@ public final class CreatePackageAction extends DumbAwareAction implements AnActi
                     if (templateName.equals(ORDINARY_PACKAGE_TYPE)) {
                         createNewPackage(name, newOrdinaryPackageHandler, item -> {
                             if (item != null) {
-                                view.selectElement(item);
+                                view.selectElement(item, null);
                             }
                         });
                     }
                     else if (templateName.equals(NAMESPACE_PACKAGE_TYPE)) {
                         createNewPackage(name, newNamespacePackageHandler, item -> {
                             if (item != null) {
-                                view.selectElement(item);
+                                view.selectElement(item, null);
                             }
                         });
                         // TODO consulo: FUS statistics missing - PyNamespacePackagesStatisticsCollector.logNamespacePackageCreatedByUser()

@@ -251,7 +251,7 @@ public abstract class PydevConsoleCommunication extends AbstractConsoleCommunica
     private boolean execIPythonEditor(@Nullable String path) {
         VirtualFile file = StringUtil.isEmpty(path) ? null : StandardFileSystems.local().findFileByPath(path);
         if (file != null) {
-            Application.get().invokeLater(() -> FileEditorManager.getInstance(myProject).openFile(file, true));
+            Application.get().invokeLater(() -> FileEditorManager.getInstance(myProject).openFileAsync(file, true));
 
             return true;
         }

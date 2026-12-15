@@ -17,6 +17,7 @@
  */
 package com.jetbrains.python.impl;
 
+import java.util.concurrent.CompletableFuture;
 import com.jetbrains.python.impl.codeInsight.intentions.DeclarationConflictChecker;
 import com.jetbrains.python.impl.codeInsight.intentions.PyAnnotateTypesIntention;
 import com.jetbrains.python.impl.inspections.quickfix.PyChangeSignatureQuickFix;
@@ -87,20 +88,20 @@ public final class PythonUiServiceImpl extends PythonUiService {
     }
 
     @Override
-    public @Nullable Editor openTextEditor(Project project, PsiElement anchor) {
+    public CompletableFuture<@Nullable Editor> openTextEditorAsync(Project project, PsiElement anchor) {
         PsiFile file = InjectedLanguageManager.getInstance(project).getTopLevelFile(anchor);
-        return openTextEditor(project, file.getVirtualFile());
+        return openTextEditorAsync(project, file.getVirtualFile());
     }
 
     @Override
-    public @Nullable Editor openTextEditor(Project project, VirtualFile virtualFile) {
-        return FileEditorManager.getInstance(project).openTextEditor(
+    public CompletableFuture<@Nullable Editor> openTextEditorAsync(Project project, VirtualFile virtualFile) {
+        return FileEditorManager.getInstance(project).openTextEditorAsync(
             OpenFileDescriptorFactory.getInstance(project).builder(virtualFile).build(), true);
     }
 
     @Override
-    public @Nullable Editor openTextEditor(Project project, VirtualFile virtualFile, int offset) {
-        return FileEditorManager.getInstance(project).openTextEditor(
+    public CompletableFuture<@Nullable Editor> openTextEditorAsync(Project project, VirtualFile virtualFile, int offset) {
+        return FileEditorManager.getInstance(project).openTextEditorAsync(
             OpenFileDescriptorFactory.getInstance(project).builder(virtualFile).offset(offset).build(), true);
     }
 

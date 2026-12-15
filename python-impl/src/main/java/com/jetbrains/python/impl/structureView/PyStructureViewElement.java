@@ -15,6 +15,10 @@
  */
 package com.jetbrains.python.impl.structureView;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
 import com.jetbrains.python.PyNames;
 import com.jetbrains.python.psi.*;
 import com.jetbrains.python.psi.impl.PyPsiUtils;
@@ -86,24 +90,14 @@ public class PyStructureViewElement implements StructureViewTreeElement {
     }
 
     @Override
-    @RequiredReadAction
-    public void navigate(boolean requestFocus) {
-        PyElement element = getValue();
-        if (element != null) {
-            myElement.navigate(requestFocus);
-        }
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return myElement.navigateAsync();
     }
 
     @Override
     @RequiredReadAction
-    public boolean canNavigate() {
-        return myElement.isValid() && myElement.canNavigate();
-    }
-
-    @Override
-    @RequiredReadAction
-    public boolean canNavigateToSource() {
-        return myElement.isValid() && myElement.canNavigateToSource();
+    public NavigateOptions calcNavigateOptions() {
+        return myElement.isValid() ? myElement.calcNavigateOptions() : NavigateOptions.NONE;
     }
 
     public void setIcon(Image icon) {

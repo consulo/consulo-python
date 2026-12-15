@@ -1,6 +1,7 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.impl.PythonTemplateRunner;
 import com.jetbrains.python.ast.impl.PyUtilCore;
 import com.jetbrains.python.impl.PythonUiService;
 import com.jetbrains.python.impl.psi.PyUtil;
@@ -222,14 +223,14 @@ public final class PyTypeHintGenerationUtil {
         //noinspection ConstantConditions
         templateBuilder.replaceElement(annotated.getAnnotation().getValue(), replacementText);
 
-        Editor editor = PythonUiService.getInstance().openTextEditor(project, updatedVirtualFile, initialCaretOffset);
-        if (editor != null) {
-            editor.getCaretModel().moveToOffset(initialCaretOffset);
-            templateBuilder.run(editor, true);
-        }
-        else {
-            // TODO consulo: TemplateBuilder.runNonInteractively missing - JB: templateBuilder.runNonInteractively(true);
-        }
+        PythonTemplateRunner.runInOpenedEditor(
+            project,
+            PythonUiService.getInstance().openTextEditorAsync(project, updatedVirtualFile, initialCaretOffset),
+            editor -> {
+                editor.getCaretModel().moveToOffset(initialCaretOffset);
+                templateBuilder.run(editor, true);
+            }
+        );
     }
 
     private static boolean canUseInlineAnnotation(PyTargetExpression target) {
@@ -311,14 +312,14 @@ public final class PyTypeHintGenerationUtil {
             templateBuilder.replaceRange(range.shiftRight(TYPE_COMMENT_PREFIX.length()), replacementText);
         }
 
-        Editor editor = PythonUiService.getInstance().openTextEditor(project, updatedVirtualFile, initialCaretOffset);
-        if (editor != null) {
-            editor.getCaretModel().moveToOffset(initialCaretOffset);
-            templateBuilder.run(editor, true);
-        }
-        else {
-            // TODO consulo: TemplateBuilder.runNonInteractively missing - JB: templateBuilder.runNonInteractively(true);
-        }
+        PythonTemplateRunner.runInOpenedEditor(
+            project,
+            PythonUiService.getInstance().openTextEditorAsync(project, updatedVirtualFile, initialCaretOffset),
+            editor -> {
+                editor.getCaretModel().moveToOffset(initialCaretOffset);
+                templateBuilder.run(editor, true);
+            }
+        );
     }
 
     /**

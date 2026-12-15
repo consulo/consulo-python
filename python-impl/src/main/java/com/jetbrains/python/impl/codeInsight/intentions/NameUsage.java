@@ -15,6 +15,10 @@
  */
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.colorScheme.TextAttributes;
 import consulo.document.Document;
@@ -131,22 +135,14 @@ class NameUsage implements PsiElementUsage {
   public void highlightInEditor() { }
 
   @Override
-  @RequiredReadAction
-  public void navigate(boolean requestFocus) {
-    Navigatable descr = EditSourceUtil.getDescriptor(myElement);
-    if (descr != null) descr.navigate(requestFocus);
+  public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+    return Navigatable.navigationTo(request -> EditSourceUtil.getDescriptor(myElement));
   }
 
   @Override
   @RequiredReadAction
-  public boolean canNavigate() {
-    return EditSourceUtil.canNavigate(myElement);
-  }
-
-  @Override
-  @RequiredReadAction
-  public boolean canNavigateToSource() {
-    return false;
+  public NavigateOptions calcNavigateOptions() {
+    return NavigateOptions.of(EditSourceUtil.canNavigate(myElement), false);
   }
 
   @Override

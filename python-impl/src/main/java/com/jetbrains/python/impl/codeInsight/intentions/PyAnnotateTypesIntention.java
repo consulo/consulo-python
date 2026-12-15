@@ -1,6 +1,7 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.impl.PythonTemplateRunner;
 import com.jetbrains.python.impl.PythonUiService;
 import com.jetbrains.python.impl.documentation.doctest.PyDoctestFile;
 import com.jetbrains.python.psi.LanguageLevel;
@@ -176,15 +177,11 @@ public final class PyAnnotateTypesIntention extends PyBaseIntentionAction {
     private static void startTemplate(Project project, PsiElement callable, TemplateBuilder builder) {
         int offset = callable.getTextRange().getStartOffset();
 
-        Editor targetEditor = PythonUiService.getInstance().openTextEditor(project,
-                callable.getContainingFile().getVirtualFile(),
-                offset);
-        if (targetEditor != null) {
-            builder.run(targetEditor, true);
-        }
-        else {
-            // TODO consulo: TemplateBuilder.runNonInteractively missing - JB: builder.runNonInteractively(true);
-        }
+        PythonTemplateRunner.runInOpenedEditor(
+                project,
+                PythonUiService.getInstance().openTextEditorAsync(project, callable.getContainingFile().getVirtualFile(), offset),
+                targetEditor -> builder.run(targetEditor, true)
+        );
     }
 
     private static boolean isPy3k(PsiFile file) {

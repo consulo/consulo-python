@@ -1,6 +1,7 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight;
 
+import consulo.navigation.NavigationRunner;
 import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.pyi.PyiUtil;
 import com.jetbrains.python.psi.PyAssignmentStatement;
@@ -83,7 +84,7 @@ public final class PyGotoSuperHandler implements GotoSuperActionHander {
             .distinct()
             .toArray(NavigatablePsiElement[]::new);
         if (superElementArray.length == 1) {
-            superElementArray[0].navigate(true);
+            NavigationRunner.navigate(source.getProject(), superElementArray[0], true);
         }
         else if (superElementArray.length > 1) {
             JBPopup popup = PopupNavigationUtil.getPsiElementPopup(superElementArray, title.get());

@@ -1,6 +1,7 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.impl.PythonTemplateRunner;
 import com.jetbrains.python.PyNames;
 import com.jetbrains.python.PyTokenTypes;
 import com.jetbrains.python.debugger.PySignature;
@@ -222,11 +223,11 @@ public final class SpecifyTypeInPy3AnnotationsIntention extends TypeIntention {
 
             TemplateBuilder builder = TemplateBuilderFactory.getInstance().createTemplateBuilder(annotationValue);
             builder.replaceRange(TextRange.create(0, returnTypeText.length()), returnTypeText);
-            Editor targetEditor =
-                    PythonUiService.getInstance().openTextEditor(project, annotatedFunction.getContainingFile().getVirtualFile(), offset);
-            if (targetEditor != null) {
-                builder.run(targetEditor, true);
-            }
+            PythonTemplateRunner.runInOpenedEditor(
+                    project,
+                    PythonUiService.getInstance().openTextEditorAsync(project, annotatedFunction.getContainingFile().getVirtualFile(), offset),
+                    targetEditor -> builder.run(targetEditor, true)
+            );
         }
         return annotationValue;
     }

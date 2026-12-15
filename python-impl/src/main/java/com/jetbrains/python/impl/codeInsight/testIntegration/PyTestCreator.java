@@ -15,6 +15,7 @@
  */
 package com.jetbrains.python.impl.codeInsight.testIntegration;
 
+import consulo.navigation.NavigationRunner;
 import com.jetbrains.python.psi.PyFile;
 import com.jetbrains.python.impl.refactoring.classes.PyClassRefactoringUtil;
 import com.jetbrains.python.PythonFileType;
@@ -95,7 +96,7 @@ public class PyTestCreator implements TestCreator
 				{
 					PyElement testClass =
 							generateTest(project, dialog);
-					testClass.navigate(false);
+					NavigationRunner.navigate(project, testClass, false);
 					return testClass.getContainingFile();
 				}
 				catch(IncorrectOperationException e)

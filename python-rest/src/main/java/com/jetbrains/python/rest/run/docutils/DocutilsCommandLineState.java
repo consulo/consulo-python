@@ -34,7 +34,7 @@ public class DocutilsCommandLineState extends RestCommandLineState
 				}
 				else
 				{
-					FileEditorManager.getInstance(myConfiguration.getProject()).openFile(virtualFile, true);
+					FileEditorManager.getInstance(myConfiguration.getProject()).openFileAsync(virtualFile, true);
 				}
 			}
 		};

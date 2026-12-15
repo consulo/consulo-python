@@ -1,6 +1,7 @@
 // Copyright 2000-2020 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file.
 package com.jetbrains.python.impl.debugger;
 
+import java.util.concurrent.CompletableFuture;
 import com.jetbrains.python.debugger.PyStackFrameInfo;
 
 import com.google.common.collect.ImmutableMap;
@@ -90,8 +91,17 @@ public final class PyUnitTestsDebuggingService {
         }
         AppUIUtil.invokeLaterIfProjectAlive(debugSession.getProject(), () -> {
             Consumer<Editor> addInlayToEditor = makeAddInlayToEditorFunction(debugSession, position, exceptionType, errorMessage, isTestSetUpFail);
-            Arrays.stream(getAllEditorsForFile(debugSession.getProject(), position.getFile())).forEach(
-              editor -> addInlayToEditor.accept(editor));
+            Project project = debugSession.getProject();
+            Editor[] editors = getAllEditorsForFile(project, position.getFile());
+            if (editors.length == 0) {
+                openEditorForFile(project, position.getFile()).whenCompleteAsync((editor, error) -> {
+                    if (editor != null && !editor.isDisposed()) {
+                        addInlayToEditor.accept(editor);
+                    }
+                }, project.getUIAccess());
+                return;
+            }
+            Arrays.stream(editors).forEach(editor -> addInlayToEditor.accept(editor));
         });
     }
 
@@ -264,20 +274,15 @@ public final class PyUnitTestsDebuggingService {
     private static Editor [] getAllEditorsForFile(Project project, VirtualFile file) {
         FileEditor[] fileEditors = FileEditorManager.getInstance(project).getAllEditors(file);
 
-        if (fileEditors.length == 0) {
-            Editor editor = openEditorForFile(project, file);
-            return editor == null ? Editor.EMPTY_ARRAY : new Editor[]{openEditorForFile(project, file)};
-        }
-
         return Arrays.stream(fileEditors)
           .map(fileEditor -> (TextEditor)fileEditor)
           .map(textEditor -> textEditor.getEditor())
           .toArray(Editor[]::new);
     }
 
-    private static @Nullable Editor openEditorForFile(Project project, VirtualFile file) {
+    private static CompletableFuture<@Nullable Editor> openEditorForFile(Project project, VirtualFile file) {
         OpenFileDescriptor descriptor = OpenFileDescriptorFactory.getInstance(project).builder(file).offset(0).build();
-        return FileEditorManager.getInstance(project).openTextEditor(descriptor, true);
+        return FileEditorManager.getInstance(project).openTextEditorAsync(descriptor, true);
     }
 
     private static Color getInlayBackgroundColor() {
