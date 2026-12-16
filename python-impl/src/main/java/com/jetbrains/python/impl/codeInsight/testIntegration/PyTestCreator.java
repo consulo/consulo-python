@@ -15,20 +15,15 @@
  */
 package com.jetbrains.python.impl.codeInsight.testIntegration;
 
-import consulo.navigation.NavigationRunner;
-import com.jetbrains.python.psi.PyFile;
-import com.jetbrains.python.impl.refactoring.classes.PyClassRefactoringUtil;
 import com.jetbrains.python.PythonFileType;
 import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.codeInsight.imports.AddImportHelper;
-import com.jetbrains.python.impl.psi.PyUtil;
-import com.jetbrains.python.psi.LanguageLevel;
-import com.jetbrains.python.psi.PyClass;
-import com.jetbrains.python.psi.PyElement;
-import com.jetbrains.python.psi.PyElementGenerator;
+import com.jetbrains.python.impl.refactoring.classes.PyClassRefactoringUtil;
+import com.jetbrains.python.psi.*;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.annotation.access.RequiredWriteAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.application.ApplicationManager;
-import consulo.application.util.function.Computable;
+import consulo.application.WriteAction;
 import consulo.codeEditor.Editor;
 import consulo.fileEditor.history.IdeDocumentHistory;
 import consulo.language.Language;
@@ -39,12 +34,13 @@ import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.util.IncorrectOperationException;
 import consulo.logging.Logger;
+import consulo.navigation.NavigationRunner;
 import consulo.project.Project;
 
 import java.util.List;
 
 /**
- * User: catherine
+ * @author catherine
  */
 @ExtensionImpl
 public class PyTestCreator implements TestCreator
@@ -52,18 +48,16 @@ public class PyTestCreator implements TestCreator
 	private static final Logger LOG = Logger.getInstance(PyTestCreator.class);
 
 	@Override
+	@RequiredReadAction
 	public boolean isAvailable(Project project, Editor editor, PsiFile file)
 	{
 		CreateTestAction action = new CreateTestAction();
 		PsiElement element = file.findElementAt(editor.getCaretModel().getOffset());
-		if(element != null)
-		{
-			return action.isAvailable(project, editor, element);
-		}
-		return false;
+		return element != null && action.isAvailable(project, editor, element);
 	}
 
 	@Override
+	@RequiredReadAction
 	public void createTest(Project project, Editor editor, PsiFile file)
 	{
 		try
@@ -86,24 +80,19 @@ public class PyTestCreator implements TestCreator
 	 *
 	 * @return file with test
 	 */
-	static PsiFile generateTestAndNavigate(final Project project, final CreateTestDialog dialog)
+	static PsiFile generateTestAndNavigate(Project project, CreateTestDialog dialog)
 	{
-		return PostprocessReformattingAspect.getInstance(project).postponeFormattingInside(() -> ApplicationManager.getApplication().runWriteAction(new Computable<PsiFile>()
-		{
-			public PsiFile compute()
+		return PostprocessReformattingAspect.getInstance(project).postponeFormattingInside(() -> WriteAction.compute(() -> {
+			try
 			{
-				try
-				{
-					PyElement testClass =
-							generateTest(project, dialog);
-					NavigationRunner.navigate(project, testClass, false);
-					return testClass.getContainingFile();
-				}
-				catch(IncorrectOperationException e)
-				{
-					LOG.warn(e);
-					return null;
-				}
+				PyElement testClass = generateTest(project, dialog);
+				NavigationRunner.navigate(project, testClass, false);
+				return testClass.getContainingFile();
+			}
+			catch(IncorrectOperationException e)
+			{
+				LOG.warn(e);
+				return null;
 			}
 		}));
 	}
@@ -113,6 +102,7 @@ public class PyTestCreator implements TestCreator
 	 *
 	 * @return newly created test class
 	 */
+	@RequiredWriteAction
 	static PyElement generateTest(Project project, CreateTestDialog dialog)
 	{
 		IdeDocumentHistory.getInstance(project).includeCurrentPlaceAsChangePlace();

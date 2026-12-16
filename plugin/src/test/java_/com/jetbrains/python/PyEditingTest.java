@@ -1,17 +1,16 @@
 package com.jetbrains.python;
 
-import consulo.ide.impl.idea.codeInsight.generation.actions.CommentByLineCommentAction;
+import com.jetbrains.python.fixtures.PyTestCase;
+import consulo.application.WriteAction;
+import consulo.codeEditor.LogicalPosition;
+import consulo.codeEditor.impl.EditorSettingsExternalizable;
 import consulo.dataContext.DataManager;
+import consulo.ide.impl.idea.codeInsight.generation.actions.CommentByLineCommentAction;
+import consulo.language.psi.PsiFile;
 import consulo.ui.ex.action.ActionManager;
 import consulo.ui.ex.action.AnActionEvent;
 import consulo.ui.ex.action.IdeActions;
-import consulo.application.ApplicationManager;
 import consulo.undoRedo.CommandProcessor;
-import consulo.codeEditor.LogicalPosition;
-import consulo.codeEditor.impl.EditorSettingsExternalizable;
-import consulo.application.util.function.Computable;
-import consulo.language.psi.PsiFile;
-import com.jetbrains.python.fixtures.PyTestCase;
 
 /**
  * @author yole
@@ -306,15 +305,12 @@ public abstract class PyEditingTest extends PyTestCase {
     assertEquals(after, doTestTyping(before, pos, '\n'));
   }
 
-  private String doTestTyping(final String text, final int offset, final char character) {
-    PsiFile file = ApplicationManager.getApplication().runWriteAction(new Computable<PsiFile>() {
-      @Override
-      public PsiFile compute() {
-        PsiFile file = myFixture.configureByText(PythonFileType.INSTANCE, text);
-        myFixture.getEditor().getCaretModel().moveToOffset(offset);
-        myFixture.type(character);
-        return file;
-      }
+  private String doTestTyping(String text, int offset, char character) {
+    PsiFile file = WriteAction.compute(() -> {
+      PsiFile thisFile = myFixture.configureByText(PythonFileType.INSTANCE, text);
+      myFixture.getEditor().getCaretModel().moveToOffset(offset);
+      myFixture.type(character);
+      return thisFile;
     });
     return myFixture.getDocument(file).getText();
   }
@@ -326,15 +322,12 @@ public abstract class PyEditingTest extends PyTestCase {
     myFixture.checkResultByFile(testName + ".after.py");
   }
 
-  private void doTyping(final char character) {
-    final int offset = myFixture.getEditor().getCaretModel().getOffset();
-    PsiFile file = ApplicationManager.getApplication().runWriteAction(new Computable<PsiFile>() {
-      @Override
-      public PsiFile compute() {
-        myFixture.getEditor().getCaretModel().moveToOffset(offset);
-        myFixture.type(character);
-        return myFixture.getFile();
-      }
+  private void doTyping(char character) {
+    int offset = myFixture.getEditor().getCaretModel().getOffset();
+    PsiFile file = WriteAction.compute(() -> {
+      myFixture.getEditor().getCaretModel().moveToOffset(offset);
+      myFixture.type(character);
+      return myFixture.getFile();
     });
   }
 

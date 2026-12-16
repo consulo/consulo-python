@@ -1,16 +1,15 @@
 package com.jetbrains.python;
 
+import com.jetbrains.python.fixtures.PyTestCase;
+import consulo.application.WriteAction;
 import consulo.language.editor.completion.CompletionType;
 import consulo.language.editor.completion.lookup.LookupElement;
-import consulo.application.ApplicationManager;
-import consulo.application.util.function.Computable;
 import consulo.language.psi.PsiFile;
-import com.jetbrains.python.fixtures.PyTestCase;
 
 /**
  * Checks auto-unindenting of 'else' and friends.
- * User: dcheryasov
- * Date: Mar 5, 2010 2:49:38 PM
+ * @author dcheryasov
+ * @since 2010-03-05
  */
 public abstract class PyAutoUnindentTest extends PyTestCase {
 
@@ -63,13 +62,10 @@ public abstract class PyAutoUnindentTest extends PyTestCase {
 
   private void doTyping(final char character) {
     final int offset = myFixture.getEditor().getCaretModel().getOffset();
-    PsiFile file = ApplicationManager.getApplication().runWriteAction(new Computable<PsiFile>() {
-      @Override
-      public PsiFile compute() {
-        myFixture.getEditor().getCaretModel().moveToOffset(offset);
-        myFixture.type(character);
-        return myFixture.getFile();
-      }
+    PsiFile file = WriteAction.compute(() -> {
+      myFixture.getEditor().getCaretModel().moveToOffset(offset);
+      myFixture.type(character);
+      return myFixture.getFile();
     });
   }
 
