@@ -6,16 +6,19 @@ import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.impl.psi.impl.PyImportedModule;
 import com.jetbrains.python.psi.PyFile;
 import consulo.content.scope.SearchScope;
-import consulo.find.ui.AbstractFindUsagesDialog;
-import consulo.find.ui.CommonFindUsagesDialog;
+import consulo.dataContext.DataContext;
+import consulo.disposer.Disposable;
+import consulo.find.ui.AbstractFindUsagesDialogDescriptor;
+import consulo.find.ui.CommonFindUsagesDialogDescriptor;
 import consulo.language.psi.PsiDirectory;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFileSystemItem;
 import consulo.language.psi.PsiReference;
 import consulo.language.psi.search.ReferencesSearch;
 import consulo.python.impl.localize.PyNavigationLocalize;
-import consulo.ui.ex.SimpleTextAttributes;
-import consulo.ui.ex.awt.SimpleColoredComponent;
+import consulo.ui.TextAttribute;
+import consulo.ui.TextItemPresentation;
+import consulo.ui.annotation.RequiredUIAccess;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -38,24 +41,30 @@ public class PyModuleFindUsagesHandler extends PyFindUsagesHandler {
         return new PsiElement[]{myElement};
     }
 
-    // Consulo: label customization of the (deprecated) Swing find usages dialog
+    @RequiredUIAccess
     @Override
-    @SuppressWarnings("deprecation")
-    public AbstractFindUsagesDialog getFindUsagesDialog(boolean isSingleFile, boolean toShowInNewTab, boolean mustOpenInNewTab) {
-        return new CommonFindUsagesDialog(myElement,
+    public AbstractFindUsagesDialogDescriptor createFindUsagesDialogDescriptor(DataContext ctx,
+                                                                               boolean isSingleFile,
+                                                                               boolean toShowInNewTab,
+                                                                               boolean mustOpenInNewTab) {
+        PsiElement element = getPsiElement();
+        return new CommonFindUsagesDialogDescriptor(
+            element,
             getProject(),
-            getFindUsagesOptions(),
+            getFindUsagesOptions(ctx),
             toShowInNewTab,
             mustOpenInNewTab,
             isSingleFile,
-            this) {
+            this
+        ) {
+            @RequiredUIAccess
             @Override
-            public void configureLabelComponent(SimpleColoredComponent coloredComponent) {
-                coloredComponent.append(myElement instanceof PsiDirectory
+            protected void configureLabelComponent(TextItemPresentation presentation, Disposable uiDisposable) {
+                presentation.append(myElement instanceof PsiDirectory
                     ? PyNavigationLocalize.pythonFindModuleUsagesDialogLabelPrefixPackage().get()
                     : PyNavigationLocalize.pythonFindModuleUsagesDialogLabelPrefixModule().get());
-                coloredComponent.append(" ");
-                coloredComponent.append(myElement.getName(), SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES);
+                presentation.append(" ");
+                presentation.append(myElement.getName(), TextAttribute.REGULAR_BOLD);
             }
         };
     }
