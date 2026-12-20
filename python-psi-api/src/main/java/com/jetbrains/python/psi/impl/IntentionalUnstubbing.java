@@ -4,7 +4,7 @@ package com.jetbrains.python.psi.impl;
 import consulo.application.Application;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
-import consulo.util.lang.function.ThrowableSupplier;
+import consulo.util.lang.function.ThrowingSupplier;
 
 import java.util.Collections;
 import java.util.Set;
@@ -24,7 +24,7 @@ public final class IntentionalUnstubbing {
     private IntentionalUnstubbing() {
     }
 
-    public static <R, E extends Throwable> R onFileOf(PsiElement element, ThrowableSupplier<R, E> supplier) throws E {
+    public static <R, E extends Throwable> R onFileOf(PsiElement element, ThrowingSupplier<R, E> supplier) throws E {
         PsiFile psiFile = element.getContainingFile();
         if (Application.get().isUnitTestMode()) {
             ourForciblyUnstubbed.add(psiFile);
@@ -33,7 +33,7 @@ public final class IntentionalUnstubbing {
         // its disallowTreeLoading is not set up for inspection threads, but
         // calling forceAllowTreeLoading here will ease potential future migration to that API.
         // TODO consulo: AstLoadingFilter.forceAllowTreeLoading(PsiFile, ThrowableSupplier) missing (internal in consulo.language.impl)
-        return supplier.get();
+        return supplier.getWithException();
     }
 
     public static Set<PsiFile> getForciblyUnstubbedFiles() {
