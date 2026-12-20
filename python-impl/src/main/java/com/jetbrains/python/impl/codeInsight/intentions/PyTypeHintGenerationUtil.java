@@ -1,8 +1,8 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
-import com.jetbrains.python.impl.PythonTemplateRunner;
 import com.jetbrains.python.ast.impl.PyUtilCore;
+import com.jetbrains.python.impl.PythonTemplateRunner;
 import com.jetbrains.python.impl.PythonUiService;
 import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.impl.psi.resolve.PyResolveImportUtil;
@@ -10,22 +10,7 @@ import com.jetbrains.python.impl.psi.types.PyIntersectionType;
 import com.jetbrains.python.impl.psi.types.PyUnionType;
 import com.jetbrains.python.impl.psi.types.PyUnsafeUnionType;
 import com.jetbrains.python.impl.refactoring.PyPsiRefactoringUtil;
-import com.jetbrains.python.psi.LanguageLevel;
-import com.jetbrains.python.psi.PyAnnotationOwner;
-import com.jetbrains.python.psi.PyAssignmentStatement;
-import com.jetbrains.python.psi.PyClass;
-import com.jetbrains.python.psi.PyElementGenerator;
-import com.jetbrains.python.psi.PyExpression;
-import com.jetbrains.python.psi.PyExpressionStatement;
-import com.jetbrains.python.psi.PyForStatement;
-import com.jetbrains.python.psi.PyRecursiveElementVisitor;
-import com.jetbrains.python.psi.PyReferenceExpression;
-import com.jetbrains.python.psi.PyStatement;
-import com.jetbrains.python.psi.PyStatementListContainer;
-import com.jetbrains.python.psi.PyStringLiteralExpression;
-import com.jetbrains.python.psi.PyTargetExpression;
-import com.jetbrains.python.psi.PyTypeDeclarationStatement;
-import com.jetbrains.python.psi.PyWithStatement;
+import com.jetbrains.python.psi.*;
 import com.jetbrains.python.psi.impl.PyPsiUtils;
 import com.jetbrains.python.psi.resolve.PyQualifiedNameResolveContext;
 import com.jetbrains.python.psi.types.PyCallableParameter;
@@ -36,7 +21,6 @@ import com.jetbrains.python.psi.types.PyTypeParameterType;
 import com.jetbrains.python.psi.types.TypeEvalContext;
 import consulo.application.Application;
 import consulo.application.WriteAction;
-import consulo.codeEditor.Editor;
 import consulo.document.util.TextRange;
 import consulo.language.editor.CodeInsightUtilCore;
 import consulo.language.editor.FileModificationService;
@@ -53,8 +37,8 @@ import consulo.language.psi.util.QualifiedName;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import consulo.util.collection.Lists;
-import consulo.util.lang.function.ThrowableRunnable;
-import consulo.util.lang.function.ThrowableSupplier;
+import consulo.util.lang.function.ThrowingRunnable;
+import consulo.util.lang.function.ThrowingSupplier;
 import consulo.virtualFileSystem.VirtualFile;
 import org.jspecify.annotations.Nullable;
 
@@ -172,7 +156,7 @@ public final class PyTypeHintGenerationUtil {
         }
 
         Project project = target.getProject();
-        ThrowableSupplier<@Nullable PyAnnotationOwner, RuntimeException> addOrUpdateAnnotatedStatement;
+        ThrowingSupplier<@Nullable PyAnnotationOwner, RuntimeException> addOrUpdateAnnotatedStatement;
         if (canUseInlineAnnotation(target)) {
             SmartPointerManager manager = SmartPointerManager.getInstance(project);
             PyAssignmentStatement assignment = (PyAssignmentStatement) target.getParent();
@@ -194,7 +178,7 @@ public final class PyTypeHintGenerationUtil {
         }
 
         WriteAction.run(() -> {
-            PyAnnotationOwner createdAnnotationOwner = addOrUpdateAnnotatedStatement.get();
+            PyAnnotationOwner createdAnnotationOwner = addOrUpdateAnnotatedStatement.getWithException();
             if (createdAnnotationOwner == null) {
                 return;
             }
@@ -262,7 +246,7 @@ public final class PyTypeHintGenerationUtil {
             throw new IllegalArgumentException("Target expression must belong to an assignment, \"with\" statement or \"for\" loop");
         }
 
-        ThrowableRunnable<RuntimeException> insertComment;
+        ThrowingRunnable<RuntimeException> insertComment;
         if (insertionAnchor instanceof PsiComment) {
             String combinedTypeCommentText = typeCommentText + " " + insertionAnchor.getText();
             PsiElement lastNonComment = PyPsiUtils.getPrevNonCommentSibling(insertionAnchor, true);
@@ -283,7 +267,7 @@ public final class PyTypeHintGenerationUtil {
         }
 
         WriteAction.run(() -> {
-            insertComment.run();
+            insertComment.runWithException();
             PsiComment insertedComment = target.getTypeComment();
             if (insertedComment == null) {
                 return;

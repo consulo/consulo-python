@@ -4,7 +4,6 @@ package com.jetbrains.python.impl.extensions;
 import consulo.application.Application;
 import consulo.application.progress.ProgressManager;
 import consulo.localize.LocalizeValue;
-import consulo.util.lang.function.ThrowableSupplier;
 
 import java.util.function.Supplier;
 
@@ -18,7 +17,7 @@ public final class ProgressManagerExtKt {
     // Consulo: JB runs a Task.WithResult, which is ProgressManager.runProcessWithProgressSynchronously
     public static <T> T runUnderProgress(ProgressManager progressManager, LocalizeValue title, Supplier<T> code) {
         if (Application.get().isDispatchThread()) {
-            return progressManager.runProcessWithProgressSynchronously((ThrowableSupplier<T, RuntimeException>) code::get, title, false, null);
+            return progressManager.runProcessWithProgressSynchronously(code::get, title, false, null);
         }
         else {
             return code.get();

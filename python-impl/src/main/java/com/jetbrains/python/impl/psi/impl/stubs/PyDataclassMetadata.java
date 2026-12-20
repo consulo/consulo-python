@@ -4,8 +4,8 @@ package com.jetbrains.python.impl.psi.impl.stubs;
 import consulo.index.io.data.DataInputOutputUtil;
 import consulo.language.psi.stub.StubInputStream;
 import consulo.language.psi.stub.StubOutputStream;
-import consulo.util.lang.function.ThrowableConsumer;
-import consulo.util.lang.function.ThrowableFunction;
+import consulo.util.lang.function.ThrowingConsumer;
+import consulo.util.lang.function.ThrowingFunction;
 import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayInputStream;
@@ -32,9 +32,9 @@ public final class PyDataclassMetadata {
      * Decodes the payload with the framework's own reader, or returns {@code null} if the payload could not be read
      * (truncated or written by an incompatible version).
      */
-    public <T> @Nullable T decode(ThrowableFunction<DataInput, T, IOException> reader) {
+    public <T> @Nullable T decode(ThrowingFunction<DataInput, T, IOException> reader) {
         try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(bytes))) {
-            return reader.apply(input);
+            return reader.applyWithException(input);
         }
         catch (IOException e) {
             return null;
@@ -46,10 +46,10 @@ public final class PyDataclassMetadata {
         return "PyDataclassMetadata(" + bytes.length + " bytes)";
     }
 
-    public static PyDataclassMetadata encode(ThrowableConsumer<DataOutput, IOException> writer) {
+    public static PyDataclassMetadata encode(ThrowingConsumer<DataOutput, IOException> writer) {
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         try (DataOutputStream output = new DataOutputStream(buffer)) {
-            writer.consume(output);
+            writer.acceptWithException(output);
         }
         catch (IOException e) {
             throw new UncheckedIOException(e);
