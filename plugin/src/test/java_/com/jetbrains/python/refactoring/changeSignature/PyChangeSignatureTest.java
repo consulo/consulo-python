@@ -3,7 +3,7 @@ package com.jetbrains.python.refactoring.changeSignature;
 import com.jetbrains.python.impl.refactoring.changeSignature.*;
 import consulo.language.editor.refactoring.BaseRefactoringProcessor;
 import consulo.project.Project;
-import consulo.disposer.Disposer;
+import consulo.localize.LocalizeValue;
 import com.intellij.testFramework.TestDataPath;
 import com.jetbrains.python.impl.PyBundle;
 import com.jetbrains.python.fixtures.PyTestCase;
@@ -195,20 +195,15 @@ public abstract class PyChangeSignatureTest extends PyTestCase {
 
     PyMethodDescriptor method = new PyMethodDescriptor(function);
     TestPyChangeSignatureDialog dialog = new TestPyChangeSignatureDialog(function.getProject(), method);
-    try {
-      if (newName != null) {
-        dialog.setNewName(newName);
-      }
-      if (parameters != null) {
-        dialog.setParameterInfos(parameters);
-      }
+    if (newName != null) {
+      dialog.setNewName(newName);
+    }
+    if (parameters != null) {
+      dialog.setParameterInfos(parameters);
+    }
 
-      String validationError = dialog.validateAndCommitData();
-      assertEquals(expected, validationError);
-    }
-    finally {
-      Disposer.dispose(dialog.getDisposable());
-    }
+    LocalizeValue validationError = dialog.validateAndCommitData();
+    assertEquals(expected, validationError == null ? null : validationError.get());
   }
 
   private void changeSignature(@Nullable String newName, @Nullable List<PyParameterInfo> parameters) {
@@ -220,26 +215,21 @@ public abstract class PyChangeSignatureTest extends PyTestCase {
     assertNotNull(newFunction);
     PyMethodDescriptor method = new PyMethodDescriptor(newFunction);
     TestPyChangeSignatureDialog dialog = new TestPyChangeSignatureDialog(newFunction.getProject(), method);
-    try {
-      if (newName != null) {
-        dialog.setNewName(newName);
-      }
-      if (parameters != null) {
-        dialog.setParameterInfos(parameters);
-      }
-
-      String validationError = dialog.validateAndCommitData();
-      assertTrue(validationError, validationError == null);
-
-      BaseRefactoringProcessor baseRefactoringProcessor = dialog.createRefactoringProcessor();
-      assert baseRefactoringProcessor instanceof PyChangeSignatureProcessor;
-
-      PyChangeSignatureProcessor processor = (PyChangeSignatureProcessor)baseRefactoringProcessor;
-      processor.run();
+    if (newName != null) {
+      dialog.setNewName(newName);
     }
-    finally {
-      Disposer.dispose(dialog.getDisposable());
+    if (parameters != null) {
+      dialog.setParameterInfos(parameters);
     }
+
+    LocalizeValue validationError = dialog.validateAndCommitData();
+    assertTrue(String.valueOf(validationError), validationError == null);
+
+    BaseRefactoringProcessor baseRefactoringProcessor = dialog.createRefactoringProcessor();
+    assert baseRefactoringProcessor instanceof PyChangeSignatureProcessor;
+
+    PyChangeSignatureProcessor processor = (PyChangeSignatureProcessor)baseRefactoringProcessor;
+    processor.run();
   }
 
 
@@ -250,8 +240,15 @@ public abstract class PyChangeSignatureTest extends PyTestCase {
       super(project, method);
     }
 
+    private @Nullable String myNewName;
+
     public void setNewName(String newName) {
-      myNameField.setText(newName);
+      myNewName = newName;
+    }
+
+    @Override
+    protected String getMethodName() {
+      return myNewName != null ? myNewName : super.getMethodName();
     }
   }
 }

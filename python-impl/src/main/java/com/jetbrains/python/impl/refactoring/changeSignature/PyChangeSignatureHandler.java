@@ -162,7 +162,7 @@ public class PyChangeSignatureHandler implements ChangeSignatureHandler
 
 		PyMethodDescriptor method = new PyMethodDescriptor((PyFunction) element);
 		PyChangeSignatureDialog dialog = new PyChangeSignatureDialog(project, method);
-		dialog.show();
+		dialog.showAsync();
 	}
 
 	@RequiredUIAccess

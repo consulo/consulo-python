@@ -8,6 +8,7 @@ import com.jetbrains.python.impl.refactoring.PyRefactoringUtil;
 import com.jetbrains.python.impl.refactoring.changeSignature.PyChangeSignatureDialog;
 import com.jetbrains.python.impl.refactoring.changeSignature.PyMethodDescriptor;
 import com.jetbrains.python.impl.refactoring.changeSignature.PyParameterInfo;
+import com.jetbrains.python.impl.refactoring.changeSignature.PyParameterTableModelItem;
 import com.jetbrains.python.psi.PyCallExpression;
 import com.jetbrains.python.psi.PyCallExpression.PyArgumentsMapping;
 import com.jetbrains.python.psi.PyElement;
@@ -32,14 +33,13 @@ import consulo.language.psi.SmartPsiElementPointer;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
+import consulo.ui.Table;
 import consulo.ui.annotation.RequiredUIAccess;
-import consulo.ui.ex.awt.DialogWrapper;
 import consulo.util.collection.ContainerUtil;
 import consulo.util.dataholder.Key;
 import consulo.util.lang.Pair;
 import consulo.util.lang.StringUtil;
 import consulo.util.lang.xml.XmlStringUtil;
-import one.util.streamex.StreamEx;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -169,31 +169,39 @@ public final class PyChangeSignatureQuickFix extends LocalQuickFixOnPsiElement {
         PyMethodDescriptor descriptor = createMethodDescriptor(function);
 
         PyChangeSignatureDialog dialog = new PyChangeSignatureDialog(project, descriptor) {
-            // Similar to JavaChangeSignatureDialog.createAndPreselectNew()
             @Override
-            protected int getSelectedIdx() {
-                return (int) StreamEx.of(getParameters()).indexOf(info -> info.getOldIndex() < 0).orElse(super.getSelectedIdx());
+            protected void customizeParametersTable(Table<PyParameterTableModelItem> table) {
+                for (PyParameterTableModelItem item : getItems()) {
+                    if (item.parameter.getOldIndex() < 0) {
+                        table.select(item);
+                        return;
+                    }
+                }
             }
         };
 
         PyElement originalCallSite = myOriginalCallSiteExpression != null ? myOriginalCallSiteExpression.getElement() : null;
-        try {
-            if (originalCallSite != null) {
-                originalCallSite.putUserData(CHANGE_SIGNATURE_ORIGINAL_CALL, true);
-            }
-            if (Application.get().isUnitTestMode()) {
+        if (originalCallSite != null) {
+            originalCallSite.putUserData(CHANGE_SIGNATURE_ORIGINAL_CALL, true);
+        }
+
+        if (Application.get().isUnitTestMode()) {
+            try {
                 BaseRefactoringProcessor processor = dialog.createRefactoringProcessor();
-                dialog.close(DialogWrapper.OK_EXIT_CODE);
                 processor.run();
             }
-            else {
-                dialog.show();
+            finally {
+                if (originalCallSite != null) {
+                    originalCallSite.putUserData(CHANGE_SIGNATURE_ORIGINAL_CALL, null);
+                }
             }
         }
-        finally {
-            if (originalCallSite != null) {
-                originalCallSite.putUserData(CHANGE_SIGNATURE_ORIGINAL_CALL, null);
-            }
+        else {
+            dialog.showAsync().whenComplete((value, error) -> {
+                if (originalCallSite != null) {
+                    originalCallSite.putUserData(CHANGE_SIGNATURE_ORIGINAL_CALL, null);
+                }
+            });
         }
     }
 
