@@ -5,10 +5,10 @@ import com.jetbrains.python.impl.psi.impl.ParamHelper;
 import com.jetbrains.python.impl.refactoring.changeSignature.PyChangeSignatureProcessor;
 import com.jetbrains.python.impl.refactoring.changeSignature.PyParameterInfo;
 import com.jetbrains.python.psi.PyFunction;
-import consulo.annotation.access.RequiredReadAction;
 import consulo.language.editor.refactoring.suggested.SuggestedChangeSignatureData;
 import consulo.language.editor.refactoring.suggested.SuggestedRefactoringExecution;
 import consulo.language.editor.refactoring.suggested.SuggestedRefactoringSupport.Parameter;
+import consulo.ui.annotation.RequiredUIAccess;
 import consulo.util.lang.Pair;
 import org.jspecify.annotations.Nullable;
 
@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 
 class PySuggestedRefactoringExecution extends SuggestedRefactoringExecution {
     PySuggestedRefactoringExecution(PySuggestedRefactoringSupport support) {
@@ -28,8 +29,8 @@ class PySuggestedRefactoringExecution extends SuggestedRefactoringExecution {
     }
 
     @Override
-    @RequiredReadAction
-    public void performChangeSignature(
+    @RequiredUIAccess
+    public CompletableFuture<?> performChangeSignature(
         SuggestedChangeSignatureData data,
         List<NewParameterValue> newParameterValues,
         @Nullable Object preparedData
@@ -53,12 +54,12 @@ class PySuggestedRefactoringExecution extends SuggestedRefactoringExecution {
         }
 
         PyFunction function = (PyFunction) data.getDeclaration();
-        new PyChangeSignatureProcessor(
+        return new PyChangeSignatureProcessor(
             function.getProject(),
             function,
             data.getNewSignature().getName(),
             parameterInfo.toArray(new PyParameterInfo[0])
-        ).run();
+        ).runAsync();
     }
 
     private static Pair<String, Boolean> defaultValueInfo(

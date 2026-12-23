@@ -49,10 +49,10 @@ import consulo.language.psi.search.ReferencesSearch;
 import consulo.language.psi.util.PsiTreeUtil;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
+import consulo.ui.Component;
 import consulo.ui.annotation.RequiredUIAccess;
 import org.jspecify.annotations.Nullable;
 
-import javax.swing.*;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -365,7 +365,7 @@ public class PyIntroduceFieldHandler extends IntroduceHandler {
     private final PyTargetExpression myTarget;
     private final SmartPsiElementPointer<PyTargetExpression> myTargetSmartPointer;
     private final IntroduceOperation myOperation;
-    private final PyIntroduceFieldPanel myPanel;
+    private final @Nullable PyIntroduceFieldPanel myPanel;
 
     @RequiredUIAccess
     PyInplaceFieldIntroducer(PyTargetExpression target,
@@ -390,7 +390,7 @@ public class PyIntroduceFieldHandler extends IntroduceHandler {
     }
 
     @Override
-    protected JComponent getComponent() {
+    protected @Nullable Component getComponent() {
       return myPanel == null ? null : myPanel.getRootPanel();
     }
 
