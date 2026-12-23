@@ -1,6 +1,9 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.refactoring.inline;
 
+import consulo.ui.MessageBoxes;
+import consulo.localize.LocalizeValue;
+import consulo.application.HelpManager;
 import com.jetbrains.python.PyTokenTypes;
 import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.codeInsight.controlflow.ScopeOwner;
@@ -44,7 +47,6 @@ import consulo.language.editor.refactoring.event.RefactoringEventData;
 import consulo.language.editor.refactoring.event.RefactoringEventListener;
 import consulo.language.editor.refactoring.inline.InlineActionHandler;
 import consulo.language.editor.refactoring.util.CommonRefactoringUtil;
-import consulo.language.editor.refactoring.util.RefactoringMessageDialog;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -293,17 +295,37 @@ public final class PyInlineLocalHandler extends InlineActionHandler {
       final int occurrencesCount = refsToInline.length;
       final String occurrencesString = RefactoringBundle.message("occurrences.string", occurrencesCount);
       final String question = RefactoringBundle.message("inline.local.variable.prompt", localName) + " " + occurrencesString;
-      // TODO consulo: RefactoringUiService.showRefactoringMessageDialog missing, RefactoringMessageDialog used
-      RefactoringMessageDialog dialog =
-        new RefactoringMessageDialog(getRefactoringName(), question, HELP_ID, "OptionPane.questionIcon", true, project);
-      boolean result = dialog.showAndGet();
-      if (!result) {
-        // TODO consulo: StatusBar.setInfo missing; JB: WindowManager.getInstance().getStatusBar(project)
-        //  .setInfo(RefactoringBundle.message("press.escape.to.remove.the.highlighting"))
-        return;
-      }
+      MessageBoxes.okCancel()
+        .asQuestion()
+        .title(LocalizeValue.of(getRefactoringName()))
+        .text(LocalizeValue.of(question))
+        .help(() -> HelpManager.getInstance().invokeHelp(HELP_ID))
+        .showAsync(project)
+        .whenComplete((inline, error) -> {
+          // TODO consulo: StatusBar.setInfo missing on cancel; JB: WindowManager.getInstance().getStatusBar(project)
+          //  .setInfo(RefactoringBundle.message("press.escape.to.remove.the.highlighting"))
+          if (Boolean.TRUE.equals(inline)) {
+            inlineConfirmed(project, editor, local, replaceJustOneOccurrence, highlightManager, localName, containerBlock, def, refsToInline);
+          }
+        });
+      return;
     }
 
+    inlineConfirmed(project, editor, local, replaceJustOneOccurrence, highlightManager, localName, containerBlock, def, refsToInline);
+  }
+
+  @RequiredUIAccess
+  private static void inlineConfirmed(
+    Project project,
+    Editor editor,
+    PyTargetExpression local,
+    boolean replaceJustOneOccurrence,
+    HighlightManager highlightManager,
+    String localName,
+    ScopeOwner containerBlock,
+    PyStatement def,
+    PsiElement[] refsToInline
+  ) {
     final PsiFile workingFile = local.getContainingFile();
     for (PsiElement ref : refsToInline) {
       final PsiFile otherFile = ref.getContainingFile();

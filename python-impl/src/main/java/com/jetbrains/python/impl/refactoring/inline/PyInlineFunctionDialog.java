@@ -29,7 +29,13 @@ public class PyInlineFunctionDialog extends InlineOptionsDialog {
 
     @RequiredReadAction
     public PyInlineFunctionDialog(Project project, Editor editor, PyFunction function, @Nullable PsiReference invocationReference) {
-        super(project, true, function);
+        super(
+            project,
+            function,
+            function.asMethod() != null
+                ? PyLocalize.refactoringInlineMethod(function.getName())
+                : PyLocalize.refactoringInlineFunction(function.getName())
+        );
         myEditor = editor;
         myFunction = function;
         myInvocationReference = invocationReference;
@@ -38,8 +44,6 @@ public class PyInlineFunctionDialog extends InlineOptionsDialog {
         myNumberOfOccurrences = getNumberOfOccurrences(myFunction);
 
         myInvokedOnReference = myInvocationReference != null;
-        setTitle(isMethod ? PyLocalize.refactoringInlineMethod(myFunctionName) : PyLocalize.refactoringInlineFunction(myFunctionName));
-        init();
     }
 
     @Override
@@ -53,11 +57,6 @@ public class PyInlineFunctionDialog extends InlineOptionsDialog {
             isInlineThisOnly(),
             !isKeepTheDeclaration()
         ));
-    }
-
-    private boolean isKeepTheDeclaration() {
-        // TODO consulo: InlineOptionsDialog "keep the declaration" option (getKeepTheDeclarationText/isKeepTheDeclaration) missing
-        return false;
     }
 
     @Override
@@ -81,7 +80,7 @@ public class PyInlineFunctionDialog extends InlineOptionsDialog {
         return PyLocalize.refactoringInlineAllRemoveDeclaration();
     }
 
-    // TODO consulo: InlineOptionsDialog#getKeepTheDeclarationText missing
+    @Override
     protected LocalizeValue getKeepTheDeclarationText() {
         return PyLocalize.refactoringInlineAllKeepDeclaration();
     }
@@ -92,11 +91,11 @@ public class PyInlineFunctionDialog extends InlineOptionsDialog {
     }
 
     @Override
-    protected String getHelpId() {
+    public @Nullable String getHelpId() {
         return PyInlineFunctionHandler.Helper.REFACTORING_ID;
     }
 
-    // TODO consulo: InlineOptionsDialog#allowInlineAll missing
+    @Override
     protected boolean allowInlineAll() {
         return true;
     }
@@ -106,20 +105,20 @@ public class PyInlineFunctionDialog extends InlineOptionsDialog {
         return true;
     }
 
-    // TODO consulo: InlineOptionsDialog#ignoreOccurrence missing, occurrences are counted by initOccurrencesNumber without this filter
+    @Override
     protected boolean ignoreOccurrence(PsiReference reference) {
         return PsiTreeUtil.getParentOfType(reference.getElement(), PyImportStatementBase.class) == null;
     }
 
-    // TODO consulo: InlineOptionsDialog#getNumberOfOccurrences missing, initOccurrencesNumber is used instead
+    @Override
     @RequiredReadAction
     protected int getNumberOfOccurrences(PsiNameIdentifierOwner nameIdentifierOwner) {
         // TODO: this override will be redundant after PY-26881 is fixed and should be deleted then
-        int originalNum = initOccurrencesNumber(nameIdentifierOwner);
+        int originalNum = super.getNumberOfOccurrences(nameIdentifierOwner);
         PsiElement stubOrImplementation =
             PyiUtil.isInsideStub(myFunction) ? PyiUtil.getOriginalElement(myFunction) : PyiUtil.getPythonStub(myFunction);
         if (originalNum != -1 && stubOrImplementation != null) {
-            int fromOtherLocation = initOccurrencesNumber((PsiNameIdentifierOwner) stubOrImplementation);
+            int fromOtherLocation = super.getNumberOfOccurrences((PsiNameIdentifierOwner) stubOrImplementation);
             if (fromOtherLocation != -1) {
                 return originalNum + fromOtherLocation;
             }
