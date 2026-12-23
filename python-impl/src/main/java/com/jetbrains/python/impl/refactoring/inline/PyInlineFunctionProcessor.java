@@ -42,6 +42,7 @@ import com.jetbrains.python.psi.resolve.PyResolveContext;
 import com.jetbrains.python.psi.types.PyCallableParameter;
 import com.jetbrains.python.psi.types.PyCallableType;
 import com.jetbrains.python.psi.types.TypeEvalContext;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.codeEditor.Editor;
 import consulo.document.Document;
 import consulo.document.util.TextRange;
@@ -63,6 +64,7 @@ import consulo.localHistory.LocalHistoryAction;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
+import consulo.ui.annotation.RequiredUIAccess;
 import consulo.usage.UsageInfo;
 import consulo.usage.UsageViewDescriptor;
 import consulo.util.collection.MultiMap;
@@ -80,6 +82,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
 /**
@@ -93,7 +96,9 @@ public class PyInlineFunctionProcessor extends BaseRefactoringProcessor {
 
     private final @Nullable PyClass myFunctionClass;
     private final PyElementGenerator myGenerator;
+    private final boolean myRemoveDeclarationRequested;
     private boolean myRemoveDeclaration;
+    private LocalizeValue myInlineThisError = LocalizeValue.empty();
 
     public PyInlineFunctionProcessor(
         Project project,
@@ -110,15 +115,19 @@ public class PyInlineFunctionProcessor extends BaseRefactoringProcessor {
         myInlineThisOnly = inlineThisOnly;
         myFunctionClass = myFunction.getContainingClass();
         myGenerator = PyElementGenerator.getInstance(myProject);
-        myRemoveDeclaration = !myInlineThisOnly && removeDeclaration;
+        myRemoveDeclarationRequested = !myInlineThisOnly && removeDeclaration;
+        myRemoveDeclaration = myRemoveDeclarationRequested;
     }
 
     @Override
-    protected boolean preprocessUsages(SimpleReference<UsageInfo[]> refUsages) {
+    @RequiredReadAction
+    protected void collectConflicts(SimpleReference<UsageInfo[]> refUsages, MultiMap<PsiElement, LocalizeValue> conflicts) {
+        // a rerun of the search starts from the requested values
+        myRemoveDeclaration = myRemoveDeclarationRequested;
+        myInlineThisError = LocalizeValue.empty();
         if (refUsages.isNull()) {
-            return false;
+            return;
         }
-        MultiMap<PsiElement, LocalizeValue> conflicts = MultiMap.create();
         UsageInfo[] usagesAndImports = refUsages.get();
         List<UsageInfo> imports = new ArrayList<>();
         List<UsageInfo> usages = new ArrayList<>();
@@ -140,13 +149,13 @@ public class PyInlineFunctionProcessor extends BaseRefactoringProcessor {
             assert element != null;
             if (element.getParent() instanceof PyDecorator) {
                 if (!handleUsageError(element, PyLocalize::refactoringInlineFunctionIsDecorator, conflicts)) {
-                    return false;
+                    return;
                 }
                 continue;
             }
             else if (!(element.getParent() instanceof PyCallExpression)) {
                 if (!handleUsageError(element, PyLocalize::refactoringInlineFunctionIsReference, conflicts)) {
-                    return false;
+                    return;
                 }
                 continue;
             }
@@ -161,7 +170,7 @@ public class PyInlineFunctionProcessor extends BaseRefactoringProcessor {
                 }
                 if (hasStarArgument) {
                     if (!handleUsageError(element, PyLocalize::refactoringInlineFunctionUsesUnpacking, conflicts)) {
-                        return false;
+                        return;
                     }
                     continue;
                 }
@@ -180,7 +189,24 @@ public class PyInlineFunctionProcessor extends BaseRefactoringProcessor {
             }
         }
         refUsages.set(filtered.toArray(UsageInfo.EMPTY_ARRAY));
-        return showConflicts(conflicts, filtered.toArray(UsageInfo.EMPTY_ARRAY));
+    }
+
+    @Override
+    @RequiredUIAccess
+    protected CompletableFuture<Boolean> preprocessUsagesAsync(
+        SimpleReference<UsageInfo[]> refUsages,
+        MultiMap<PsiElement, LocalizeValue> conflicts
+    ) {
+        LocalizeValue inlineThisError = myInlineThisError;
+        if (inlineThisError.isNotEmpty()) {
+            // shortcut for inlining single reference: show error hint instead of modal dialog
+            CommonRefactoringUtil.showErrorHint(myProject, myEditor, inlineThisError, PyLocalize.refactoringInlineFunctionTitle(),
+                PyInlineFunctionHandler.Helper.REFACTORING_ID
+            );
+            prepareSuccessful();
+            return CompletableFuture.completedFuture(Boolean.FALSE);
+        }
+        return super.preprocessUsagesAsync(refUsages, conflicts);
     }
 
     private boolean handleUsageError(
@@ -190,11 +216,8 @@ public class PyInlineFunctionProcessor extends BaseRefactoringProcessor {
     ) {
         LocalizeValue errorText = error.apply(myFunction.getName());
         if (myInlineThisOnly) {
-            // shortcut for inlining single reference: show error hint instead of modal dialog
-            CommonRefactoringUtil.showErrorHint(myProject, myEditor, errorText, PyLocalize.refactoringInlineFunctionTitle(),
-                PyInlineFunctionHandler.Helper.REFACTORING_ID
-            );
-            prepareSuccessful();
+            // shown by preprocessUsagesAsync
+            myInlineThisError = errorText;
             return false;
         }
         conflicts.putValue(element, errorText);
