@@ -24,13 +24,14 @@ import com.jetbrains.python.impl.refactoring.classes.ui.PyMemberSelectionPanel;
 import consulo.language.editor.refactoring.BaseRefactoringProcessor;
 import consulo.language.editor.refactoring.ui.RefactoringDialog;
 import consulo.project.Project;
-import consulo.ui.ex.awt.DialogWrapper;
+import consulo.ui.annotation.RequiredUIAccess;
 import consulo.ui.ex.awt.Messages;
 import consulo.util.collection.MultiMap;
 
 import javax.swing.*;
 import java.awt.*;
 import java.util.Collection;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * {@link MembersBasedView} implementation on swing.
@@ -84,11 +85,11 @@ public abstract class MembersBasedViewSwingImpl<P extends MembersBasedPresenter,
 
 
 	@Override
-	public boolean showConflictsDialog(MultiMap<PyClass, PyMemberInfo<?>> duplicatesConflict, Collection<PyMemberInfo<?>> dependenciesConflicts)
+	@RequiredUIAccess
+	public CompletableFuture<Boolean> showConflictsDialog(MultiMap<PyClass, PyMemberInfo<?>> duplicatesConflict, Collection<PyMemberInfo<?>> dependenciesConflicts)
 	{
 		Preconditions.checkArgument(!(duplicatesConflict.isEmpty() && dependenciesConflicts.isEmpty()), "Can't show dialog for empty conflicts");
-		DialogWrapper conflictsDialog = new MembersConflictDialog(myProject, duplicatesConflict, dependenciesConflicts);
-		return conflictsDialog.showAndGet();
+		return new MembersConflictDialog(myProject, duplicatesConflict, dependenciesConflicts).showAsync();
 	}
 
 	@Override

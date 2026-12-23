@@ -16,6 +16,7 @@
 package com.jetbrains.python.impl.refactoring.classes.membersManager.vp;
 
 import java.util.Collection;
+import java.util.concurrent.CompletableFuture;
 
 
 import consulo.language.editor.refactoring.BaseRefactoringProcessor;
@@ -45,7 +46,7 @@ public interface MembersBasedView<C extends MembersViewInitializationInfo>
 	 *                              pass [bar] field
 	 * @return true if user's choice is "continue". False if "cancel"
 	 */
-	boolean showConflictsDialog(MultiMap<PyClass, PyMemberInfo<?>> duplicatesConflict, Collection<PyMemberInfo<?>> dependenciesConflicts);
+	CompletableFuture<Boolean> showConflictsDialog(MultiMap<PyClass, PyMemberInfo<?>> duplicatesConflict, Collection<PyMemberInfo<?>> dependenciesConflicts);
 
 	/**
 	 * Displays error message

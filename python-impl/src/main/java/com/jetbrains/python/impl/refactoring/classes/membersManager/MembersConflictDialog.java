@@ -17,7 +17,7 @@ package com.jetbrains.python.impl.refactoring.classes.membersManager;
 
 import com.jetbrains.python.psi.PyClass;
 import consulo.language.editor.refactoring.localize.RefactoringLocalize;
-import consulo.language.editor.refactoring.ui.ConflictsDialog;
+import consulo.language.editor.refactoring.ui.ConflictsDialogDescriptor;
 import consulo.language.editor.refactoring.ui.RefactoringUIUtil;
 import consulo.language.psi.PsiElement;
 import consulo.localize.LocalizeValue;
@@ -33,7 +33,7 @@ import java.util.Collection;
  *
  * @author Ilya.Kazakevich
  */
-public class MembersConflictDialog extends ConflictsDialog {
+public class MembersConflictDialog extends ConflictsDialogDescriptor {
     /**
      * @param project               project under refactoring
      * @param duplicatesConflict    duplicates conflicts : that means destination class has the same member.

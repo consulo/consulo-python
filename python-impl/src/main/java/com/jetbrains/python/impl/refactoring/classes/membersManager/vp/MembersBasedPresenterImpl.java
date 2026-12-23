@@ -75,17 +75,29 @@ public abstract class MembersBasedPresenterImpl<T extends MembersBasedView<?>, M
 			}
 		}
 
-		if((conflicts.isEmpty() && dependencyConflicts.isEmpty()) || myView.showConflictsDialog(conflicts, dependencyConflicts))
+		if(conflicts.isEmpty() && dependencyConflicts.isEmpty())
 		{
-			try
+			validateAndRefactor();
+			return;
+		}
+		myView.showConflictsDialog(conflicts, dependencyConflicts).whenComplete((ok, error) -> {
+			if(Boolean.TRUE.equals(ok))
 			{
-				validateView();
-				doRefactor();
+				validateAndRefactor();
 			}
-			catch(BadDataException e)
-			{
-				myView.showError(e.getMessage()); //Show error message if presenter says view in invalid
-			}
+		});
+	}
+
+	private void validateAndRefactor()
+	{
+		try
+		{
+			validateView();
+			doRefactor();
+		}
+		catch(BadDataException e)
+		{
+			myView.showError(e.getMessage()); //Show error message if presenter says view in invalid
 		}
 	}
 
