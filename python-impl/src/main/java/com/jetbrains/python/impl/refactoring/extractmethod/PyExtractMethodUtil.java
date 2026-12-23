@@ -279,7 +279,8 @@ public final class PyExtractMethodUtil {
   private static void processDuplicates(List<SimpleMatch> duplicates,
                                         PsiElement replacement,
                                         Editor editor) {
-    ExtractMethodHelper.replaceDuplicates(replacement, editor, pair -> replaceElements(pair.first, pair.second.copy()), duplicates);
+    ExtractMethodHelper.replaceDuplicates(replacement, editor, pair -> replaceElements(pair.first, pair.second.copy()), duplicates)
+      .whenComplete(PyExtractMethodUtil::logFailure);
   }
 
   @RequiredWriteAction

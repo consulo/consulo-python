@@ -14,10 +14,8 @@ import consulo.language.psi.PsiCodeFragment;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
-import consulo.ui.ex.awt.ValidationInfo;
 import org.jspecify.annotations.Nullable;
 
-import javax.swing.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -72,17 +70,17 @@ final class PySuggestedRefactoringUI extends SuggestedRefactoringUI {
     }
 
     @Override
-    public @Nullable ValidationInfo validateValue(NewParameterData data, @Nullable JComponent component) {
+    public LocalizeValue validateValue(NewParameterData data) {
         if (!data.getValueFragment().getText().isBlank()) {
-            return null;
+            return LocalizeValue.empty();
         }
 
         Boolean shouldHaveDefaultValue =
             data.getAdditionalData() instanceof ParameterData parameterData ? parameterData.shouldHaveDefaultValue() : null;
         if (shouldHaveDefaultValue == null || !shouldHaveDefaultValue) {
-            return null;
+            return LocalizeValue.empty();
         }
-        return new ValidationInfo(PyLocalize.refactoringChangeSignatureDialogValidationDefaultMissing(), component);
+        return PyLocalize.refactoringChangeSignatureDialogValidationDefaultMissing();
     }
 
     @Override
