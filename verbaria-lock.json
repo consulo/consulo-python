@@ -3,7 +3,7 @@
   "project" : "consulo-python",
   "projectVersion" : "master",
   "sourceLocale" : "en-US",
-  "generatedAt" : "2026-11-25T20:50:20.536343186Z",
+  "generatedAt" : "2026-12-23T12:26:58.259462873Z",
   "documents" : {
     "consulo.python.debugger.PydevLocalize" : {
       "source" : {
@@ -17,7 +17,7 @@
     },
     "consulo.python.impl.PyLocalize" : {
       "source" : {
-        "sig" : "e13c1b0d04719c7ecaebf44aaf903aa3"
+        "sig" : "c94975402048d1b0c70eaf17359b83ff"
       }
     },
     "consulo.python.impl.PyNavigationLocalize" : {
