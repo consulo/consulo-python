@@ -907,6 +907,8 @@ refactoring.error.file.exists:
     text: File "{0}" already exists
 refactoring.extract.method:
     text: Extract method
+refactoring.extract.method.add.type.annotations:
+    text: Add parameter and return types
 refactoring.extract.method.error.bad.selection:
     text: Cannot perform extract method using selected element(s)
 refactoring.extract.method.error.class.level:
@@ -929,6 +931,8 @@ refactoring.extract.method.error.undetermined.execution.flow:
     text: Cannot determine execution flow for the code fragment
 refactoring.extract.method.error.yield:
     text: Cannot perform refactoring with 'yield' statement inside code block
+refactoring.extract.method.title.type:
+    text: Type
 refactoring.extract.super.class.no.members.allowed:
     text: None of members could be extracted
 refactoring.extract.super.name.0.must.be.ident:

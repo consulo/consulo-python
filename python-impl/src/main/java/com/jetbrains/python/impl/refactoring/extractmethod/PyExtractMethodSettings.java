@@ -9,8 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-// TODO consulo: ExtractMethodSettings<T> (generic, with getVisibility()) missing - Consulo's ExtractMethodSettings is not generic
-public class PyExtractMethodSettings implements ExtractMethodSettings {
+public class PyExtractMethodSettings implements ExtractMethodSettings<Object> {
     private final String myMethodName;
     private final PyVariableData[] myVariableData;
     private final @Nullable String myReturnTypeName;
@@ -51,6 +50,7 @@ public class PyExtractMethodSettings implements ExtractMethodSettings {
         return myUseTypeAnnotations;
     }
 
+    @Override
     public @Nullable Object getVisibility() {
         return null;
     }

@@ -23,6 +23,7 @@ import consulo.virtualFileSystem.fileType.FileType;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 @ServiceAPI(ComponentScope.APPLICATION)
@@ -54,24 +55,23 @@ public class PyRefactoringUiService {
         callback.accept(operation);
     }
 
-    public @Nullable PyExtractMethodSettings showExtractMethodDialog(
+    public CompletableFuture<@Nullable PyExtractMethodSettings> showExtractMethodDialog(
         Project project,
         String defaultName,
         PyCodeFragment fragment,
         Object[] visibilityVariants,
         ExtractMethodValidator validator,
-        // TODO consulo: generic ExtractMethodDecorator<Object> missing, Consulo's ExtractMethodDecorator is not generic
-        ExtractMethodDecorator decorator,
+        ExtractMethodDecorator<Object> decorator,
         FileType type,
         String helpId
     ) {
-        return new PyExtractMethodSettings(
+        return CompletableFuture.completedFuture(new PyExtractMethodSettings(
             defaultName,
             new PyVariableData[0],
             fragment.getOutputType(),
             fragment.getOutputTypes(),
             PyExtractMethodUtil.getAddTypeAnnotations(project)
-        );
+        ));
     }
 
     public void showPyInlineFunctionDialog(

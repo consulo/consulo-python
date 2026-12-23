@@ -52,13 +52,13 @@ import consulo.language.editor.refactoring.NamesValidator;
 import consulo.language.editor.refactoring.event.RefactoringElementListenerComposite;
 import consulo.language.editor.refactoring.event.RefactoringEventData;
 import consulo.language.editor.refactoring.event.RefactoringEventListener;
-import consulo.language.editor.refactoring.extractMethod.AbstractVariableData;
 import consulo.language.editor.refactoring.extractMethod.ExtractMethodDecorator;
 import consulo.language.editor.refactoring.extractMethod.ExtractMethodHelper;
 import consulo.language.editor.refactoring.extractMethod.ExtractMethodValidator;
 import consulo.language.editor.refactoring.extractMethod.SimpleDuplicatesFinder;
 import consulo.language.editor.refactoring.extractMethod.SimpleMatch;
 import consulo.language.editor.refactoring.localize.RefactoringLocalize;
+import consulo.logging.Logger;
 import consulo.language.editor.refactoring.rename.RenameUtil;
 import consulo.language.editor.refactoring.util.CommonRefactoringUtil;
 import consulo.language.impl.psi.CodeEditUtil;
@@ -76,8 +76,6 @@ import consulo.project.Project;
 import consulo.project.ProjectPropertiesComponent;
 import consulo.python.impl.localize.PyLocalize;
 import consulo.ui.annotation.RequiredUIAccess;
-import consulo.ui.ex.awt.Messages;
-import consulo.ui.ex.awt.UIUtil;
 import consulo.undoRedo.CommandProcessor;
 import consulo.usage.UsageInfo;
 import consulo.util.collection.ArrayUtil;
@@ -94,6 +92,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
 import static com.jetbrains.python.impl.psi.types.PyTypeUtil.collectTypeComponents;
@@ -102,6 +101,8 @@ public final class PyExtractMethodUtil {
   public static final String NAME = "extract.method.name";
   private static final String ADD_TYPE_ANNOTATIONS_VALUE_KEY = "settings.extract.method.addTypeAnnotations";
   private static final boolean ADD_TYPE_ANNOTATIONS_DEFAULT = true;
+
+  private static final Logger LOG = Logger.getInstance(PyExtractMethodUtil.class);
 
   private PyExtractMethodUtil() {
   }
@@ -112,11 +113,11 @@ public final class PyExtractMethodUtil {
                                            final PyCodeFragment fragment,
                                            final PsiElement statement1,
                                            final PsiElement statement2) {
-    extractFromStatements(project, editor, fragment, statement1, statement2, true);
+    extractFromStatements(project, editor, fragment, statement1, statement2, true).whenComplete(PyExtractMethodUtil::logFailure);
   }
 
   @RequiredUIAccess
-  public static List<SmartPsiFileRange> extractFromStatements(final Project project,
+  public static CompletableFuture<List<SmartPsiFileRange>> extractFromStatements(final Project project,
                                                               final Editor editor,
                                                               final PyCodeFragment fragment,
                                                               final PsiElement statement1,
@@ -127,7 +128,7 @@ public final class PyExtractMethodUtil {
       CommonRefactoringUtil.showErrorHint(project, editor,
                                           PyLocalize.refactoringExtractMethodErrorLocalVariableModificationsAndReturns(),
                                           RefactoringLocalize.errorTitle(), "refactoring.extractMethod");
-      return pointers;
+      return CompletableFuture.completedFuture(pointers);
     }
 
     final PyFunction function = PsiTreeUtil.getParentOfType(statement1, PyFunction.class);
@@ -141,111 +142,112 @@ public final class PyExtractMethodUtil {
       CommonRefactoringUtil.showErrorHint(project, editor,
                                           PyLocalize.refactoringExtractMethodErrorEmptyFragment(),
                                           PyLocalize.refactoringExtractFunctionTitle(), "refactoring.extractMethod");
-      return pointers;
+      return CompletableFuture.completedFuture(pointers);
     }
 
-    final PyExtractMethodSettings methodSettings = getNameAndVariableData(project, fragment, statement1, isClassMethod, isStaticMethod);
-    if (methodSettings == null) {
-      return pointers;
-    }
+    return getNameAndVariableData(project, fragment, statement1, isClassMethod, isStaticMethod).thenApply(methodSettings -> {
+      if (methodSettings == null) {
+        return pointers;
+      }
 
-    PsiFile file = statement1.getContainingFile();
-    final PyVariableData[] variableData = methodSettings.getAbstractVariableData();
+      PsiFile file = statement1.getContainingFile();
+      final PyVariableData[] variableData = methodSettings.getAbstractVariableData();
 
-    final SimpleDuplicatesFinder finder = new SimpleDuplicatesFinder(statement1, statement2, fragment.getOutputVariables(), variableData);
+      final SimpleDuplicatesFinder finder = new SimpleDuplicatesFinder(statement1, statement2, fragment.getOutputVariables(), variableData);
 
-    CommandProcessor.getInstance().newCommand()
-      .project(project)
-      .name(PyLocalize.refactoringExtractMethod())
-      .run(() -> {
-        final RefactoringEventData beforeData = new RefactoringEventData();
-        beforeData.addElements(new PsiElement[]{statement1, statement2});
-        project.getMessageBus().syncPublisher(RefactoringEventListener.class)
-          .refactoringStarted(getRefactoringId(), beforeData);
+      CommandProcessor.getInstance().newCommand()
+        .project(project)
+        .name(PyLocalize.refactoringExtractMethod())
+        .run(() -> {
+          final RefactoringEventData beforeData = new RefactoringEventData();
+          beforeData.addElements(new PsiElement[]{statement1, statement2});
+          project.getMessageBus().syncPublisher(RefactoringEventListener.class)
+            .refactoringStarted(getRefactoringId(), beforeData);
 
-        final StringBuilder builder = new StringBuilder();
-        final boolean isAsync = fragment.isAsync();
-        if (isAsync) {
-          builder.append("async ");
-        }
-        builder.append("def f():\n    ");
-        final List<PsiElement> newMethodElements = new ArrayList<>(elementsRange);
-        final boolean hasOutputVariables = !fragment.getOutputVariables().isEmpty();
+          final StringBuilder builder = new StringBuilder();
+          final boolean isAsync = fragment.isAsync();
+          if (isAsync) {
+            builder.append("async ");
+          }
+          builder.append("def f():\n    ");
+          final List<PsiElement> newMethodElements = new ArrayList<>(elementsRange);
+          final boolean hasOutputVariables = !fragment.getOutputVariables().isEmpty();
 
-        final PyElementGenerator generator = PyElementGenerator.getInstance(project);
-        final LanguageLevel languageLevel = LanguageLevel.forElement(statement1);
-        if (hasOutputVariables) {
-          // Generate return modified variables statements
-          final String outputVariables = StringUtil.join(fragment.getOutputVariables(), ", ");
-          final String newMethodText = builder + "return " + outputVariables;
-          builder.append(outputVariables);
+          final PyElementGenerator generator = PyElementGenerator.getInstance(project);
+          final LanguageLevel languageLevel = LanguageLevel.forElement(statement1);
+          if (hasOutputVariables) {
+            // Generate return modified variables statements
+            final String outputVariables = StringUtil.join(fragment.getOutputVariables(), ", ");
+            final String newMethodText = builder + "return " + outputVariables;
+            builder.append(outputVariables);
 
-          final PyFunction function1 = generator.createFromText(languageLevel, PyFunction.class, newMethodText);
-          final PsiElement returnStatement = function1.getStatementList().getStatements()[0];
-          newMethodElements.add(returnStatement);
-        }
+            final PyFunction function1 = generator.createFromText(languageLevel, PyFunction.class, newMethodText);
+            final PsiElement returnStatement = function1.getStatementList().getStatements()[0];
+            newMethodElements.add(returnStatement);
+          }
 
-        // Generate method
-        final PyFunction generatedMethod = generateMethodFromElements(methodSettings, newMethodElements, flags, isAsync);
-        final PyFunction insertedMethod = WriteAction.compute(() -> insertGeneratedMethod(statement1, generatedMethod));
+          // Generate method
+          final PyFunction generatedMethod = generateMethodFromElements(methodSettings, newMethodElements, flags, isAsync);
+          final PyFunction insertedMethod = WriteAction.compute(() -> insertGeneratedMethod(statement1, generatedMethod));
 
-        // Process parameters
-        final PsiElement firstElement = elementsRange.get(0);
-        final boolean isMethod = PyPsiUtils.isMethodContext(firstElement);
-        WriteAction.run(() -> {
-          processParameters(project, insertedMethod, methodSettings, isMethod, isClassMethod, isStaticMethod);
-          processGlobalWrites(insertedMethod, fragment);
-          processNonlocalWrites(insertedMethod, fragment);
+          // Process parameters
+          final PsiElement firstElement = elementsRange.get(0);
+          final boolean isMethod = PyPsiUtils.isMethodContext(firstElement);
+          WriteAction.run(() -> {
+            processParameters(project, insertedMethod, methodSettings, isMethod, isClassMethod, isStaticMethod);
+            processGlobalWrites(insertedMethod, fragment);
+            processNonlocalWrites(insertedMethod, fragment);
+          });
+
+          // Generate call element
+          if (hasOutputVariables) {
+            builder.append(" = ");
+          }
+          else if (fragment.isReturnInstructionInside()) {
+            builder.append("return ");
+          }
+          if (isAsync) {
+            builder.append("await ");
+          }
+          else if (fragment.isYieldInside()) {
+            builder.append("yield from ");
+          }
+          if (isMethod) {
+            appendSelf(firstElement, builder, isStaticMethod);
+          }
+          builder.append(methodSettings.getMethodName()).append("(");
+          builder.append(createCallArgsString(variableData)).append(")");
+          final PyFunction function1 = generator.createFromText(languageLevel, PyFunction.class, builder.toString());
+          final PsiElement callElement = function1.getStatementList().getStatements()[0];
+
+          // Both statements are used in finder, so should be valid at this moment
+          PyPsiUtils.assertValid(statement1);
+          PyPsiUtils.assertValid(statement2);
+          final List<SimpleMatch> duplicates = collectDuplicates(finder, statement1, insertedMethod);
+
+          // replace statements with call
+          PsiElement insertedCallElement = CodeInsightUtilCore.forcePsiPostprocessAndRestoreElement(WriteAction.compute(
+            () -> replaceElements(elementsRange, callElement)));
+
+          SmartPointerManager pointerManager = SmartPointerManager.getInstance(project);
+          if (processDuplicates) {
+            pointers.addAll(
+              ContainerUtil.map(duplicates, p -> pointerManager.createSmartPsiFileRangePointer(file, p.getStartElement().getTextRange())));
+          }
+
+          processDuplicatesAndAddImports(project, editor, processDuplicates, pointers, methodSettings, insertedMethod,
+                                         duplicates, insertedCallElement, file, pointerManager);
+
+          // Set editor
+          setSelectionAndCaret(editor, insertedCallElement);
+
+          final RefactoringEventData afterData = new RefactoringEventData();
+          afterData.addElement(insertedMethod);
+          project.getMessageBus().syncPublisher(RefactoringEventListener.class)
+            .refactoringDone(getRefactoringId(), afterData);
         });
-
-        // Generate call element
-        if (hasOutputVariables) {
-          builder.append(" = ");
-        }
-        else if (fragment.isReturnInstructionInside()) {
-          builder.append("return ");
-        }
-        if (isAsync) {
-          builder.append("await ");
-        }
-        else if (fragment.isYieldInside()) {
-          builder.append("yield from ");
-        }
-        if (isMethod) {
-          appendSelf(firstElement, builder, isStaticMethod);
-        }
-        builder.append(methodSettings.getMethodName()).append("(");
-        builder.append(createCallArgsString(variableData)).append(")");
-        final PyFunction function1 = generator.createFromText(languageLevel, PyFunction.class, builder.toString());
-        final PsiElement callElement = function1.getStatementList().getStatements()[0];
-
-        // Both statements are used in finder, so should be valid at this moment
-        PyPsiUtils.assertValid(statement1);
-        PyPsiUtils.assertValid(statement2);
-        final List<SimpleMatch> duplicates = collectDuplicates(finder, statement1, insertedMethod);
-
-        // replace statements with call
-        PsiElement insertedCallElement = CodeInsightUtilCore.forcePsiPostprocessAndRestoreElement(WriteAction.compute(
-          () -> replaceElements(elementsRange, callElement)));
-
-        SmartPointerManager pointerManager = SmartPointerManager.getInstance(project);
-        if (processDuplicates) {
-          pointers.addAll(
-            ContainerUtil.map(duplicates, p -> pointerManager.createSmartPsiFileRangePointer(file, p.getStartElement().getTextRange())));
-        }
-
-        processDuplicatesAndAddImports(project, editor, processDuplicates, pointers, methodSettings, insertedMethod,
-                                       duplicates, insertedCallElement, file, pointerManager);
-
-        // Set editor
-        setSelectionAndCaret(editor, insertedCallElement);
-
-        final RefactoringEventData afterData = new RefactoringEventData();
-        afterData.addElement(insertedMethod);
-        project.getMessageBus().syncPublisher(RefactoringEventListener.class)
-          .refactoringDone(getRefactoringId(), afterData);
-      });
-    return pointers;
+      return pointers;
+    });
   }
 
   private static List<SimpleMatch> collectDuplicates(SimpleDuplicatesFinder finder,
@@ -338,11 +340,17 @@ public final class PyExtractMethodUtil {
                                            final Editor editor,
                                            final PyCodeFragment fragment,
                                            final PsiElement expression) {
-    extractFromExpression(project, editor, fragment, expression, true);
+    extractFromExpression(project, editor, fragment, expression, true).whenComplete(PyExtractMethodUtil::logFailure);
+  }
+
+  private static void logFailure(@Nullable Object result, @Nullable Throwable error) {
+    if (error != null) {
+      LOG.error(error);
+    }
   }
 
   @RequiredUIAccess
-  public static List<SmartPsiFileRange> extractFromExpression(final Project project,
+  public static CompletableFuture<List<SmartPsiFileRange>> extractFromExpression(final Project project,
                                                               final Editor editor,
                                                               final PyCodeFragment fragment,
                                                               final PsiElement expression,
@@ -353,14 +361,14 @@ public final class PyExtractMethodUtil {
       CommonRefactoringUtil.showErrorHint(project, editor,
                                           PyLocalize.refactoringExtractMethodErrorLocalVariableModifications(),
                                           RefactoringLocalize.errorTitle(), "refactoring.extractMethod");
-      return pointers;
+      return CompletableFuture.completedFuture(pointers);
     }
 
     if (fragment.isReturnInstructionInside()) {
       CommonRefactoringUtil.showErrorHint(project, editor,
                                           PyLocalize.refactoringExtractMethodErrorReturns(),
                                           RefactoringLocalize.errorTitle(), "refactoring.extractMethod");
-      return pointers;
+      return CompletableFuture.completedFuture(pointers);
     }
 
     final PyFunction function = PsiTreeUtil.getParentOfType(expression, PyFunction.class);
@@ -368,87 +376,88 @@ public final class PyExtractMethodUtil {
     final boolean isClassMethod = flags != null && flags.isClassMethod();
     final boolean isStaticMethod = flags != null && flags.isClassMethod();
 
-    final PyExtractMethodSettings methodSettings = getNameAndVariableData(project, fragment, expression, isClassMethod, isStaticMethod);
-    if (methodSettings == null) {
+    return getNameAndVariableData(project, fragment, expression, isClassMethod, isStaticMethod).thenApply(methodSettings -> {
+      if (methodSettings == null) {
+        return pointers;
+      }
+
+      final PyVariableData[] variableData = methodSettings.getAbstractVariableData();
+      final SimpleDuplicatesFinder finder = new SimpleDuplicatesFinder(expression, expression, fragment.getOutputVariables(), variableData);
+      if (fragment.getOutputVariables().isEmpty()) {
+        CommandProcessor.getInstance().newCommand()
+          .project(project)
+          .name(PyLocalize.refactoringExtractMethod())
+          .run(() -> {
+            // Generate method
+            final boolean isAsync = fragment.isAsync();
+            final PyFunction generatedMethod = generateMethodFromExpression(methodSettings, expression, flags, isAsync);
+            final PyFunction insertedMethod = WriteAction.compute(() -> insertGeneratedMethod(expression, generatedMethod));
+
+            // Process parameters
+            final boolean isMethod = PyPsiUtils.isMethodContext(expression);
+            WriteAction.run(() -> processParameters(project, insertedMethod, methodSettings, isMethod, isClassMethod, isStaticMethod));
+
+            // Generating call element
+            final StringBuilder builder = new StringBuilder();
+            if (isAsync) {
+              builder.append("async ");
+            }
+            builder.append("def f():\n    ");
+            if (isAsync) {
+              builder.append("await ");
+            }
+            else if (fragment.isYieldInside()) {
+              builder.append("yield from ");
+            }
+            else {
+              builder.append("return ");
+            }
+            if (isMethod) {
+              appendSelf(expression, builder, isStaticMethod);
+            }
+            builder.append(methodSettings.getMethodName());
+            builder.append("(").append(createCallArgsString(variableData)).append(")");
+            final PyElementGenerator generator = PyElementGenerator.getInstance(project);
+            final PyFunction function1 = generator.createFromText(LanguageLevel.forElement(expression), PyFunction.class, builder.toString());
+            final PyElement generated = function1.getStatementList().getStatements()[0];
+            final PsiElement callElement;
+            if (generated instanceof PyReturnStatement) {
+              callElement = ((PyReturnStatement)generated).getExpression();
+            }
+            else if (generated instanceof PyExpressionStatement) {
+              callElement = ((PyExpressionStatement)generated).getExpression();
+            }
+            else {
+              callElement = null;
+            }
+
+            PyPsiUtils.assertValid(expression);
+            List<SimpleMatch> duplicates = collectDuplicates(finder, expression, insertedMethod);
+            // When a single reference is extracted into an identity function, prevent unrelated expressions being replaced with calls to it
+            if (expression instanceof PyReferenceExpression) {
+              duplicates = ContainerUtil.filter(duplicates, it -> it.getStartElement() == it.getEndElement() &&
+                                                                  expression.getText().equals(it.getStartElement().getText()));
+            }
+
+            // replace statements with call
+            PsiElement insertedCallElement = null;
+            PsiFile file = expression.getContainingFile();
+            SmartPointerManager pointerManager = SmartPointerManager.getInstance(project);
+            if (processDuplicates) {
+              pointers.addAll(
+                ContainerUtil.map(duplicates, p -> pointerManager.createSmartPsiFileRangePointer(file, p.getStartElement().getTextRange())));
+            }
+            if (callElement != null) {
+              insertedCallElement = WriteAction.compute(() -> PyReplaceExpressionUtil.replaceExpression(expression, callElement));
+              processDuplicatesAndAddImports(project, editor, processDuplicates, pointers, methodSettings, insertedMethod,
+                                             duplicates, insertedCallElement, file, pointerManager);
+            }
+            setSelectionAndCaret(editor, insertedCallElement);
+            // Set editor
+          });
+      }
       return pointers;
-    }
-
-    final PyVariableData[] variableData = methodSettings.getAbstractVariableData();
-    final SimpleDuplicatesFinder finder = new SimpleDuplicatesFinder(expression, expression, fragment.getOutputVariables(), variableData);
-    if (fragment.getOutputVariables().isEmpty()) {
-      CommandProcessor.getInstance().newCommand()
-        .project(project)
-        .name(PyLocalize.refactoringExtractMethod())
-        .run(() -> {
-          // Generate method
-          final boolean isAsync = fragment.isAsync();
-          final PyFunction generatedMethod = generateMethodFromExpression(methodSettings, expression, flags, isAsync);
-          final PyFunction insertedMethod = WriteAction.compute(() -> insertGeneratedMethod(expression, generatedMethod));
-
-          // Process parameters
-          final boolean isMethod = PyPsiUtils.isMethodContext(expression);
-          WriteAction.run(() -> processParameters(project, insertedMethod, methodSettings, isMethod, isClassMethod, isStaticMethod));
-
-          // Generating call element
-          final StringBuilder builder = new StringBuilder();
-          if (isAsync) {
-            builder.append("async ");
-          }
-          builder.append("def f():\n    ");
-          if (isAsync) {
-            builder.append("await ");
-          }
-          else if (fragment.isYieldInside()) {
-            builder.append("yield from ");
-          }
-          else {
-            builder.append("return ");
-          }
-          if (isMethod) {
-            appendSelf(expression, builder, isStaticMethod);
-          }
-          builder.append(methodSettings.getMethodName());
-          builder.append("(").append(createCallArgsString(variableData)).append(")");
-          final PyElementGenerator generator = PyElementGenerator.getInstance(project);
-          final PyFunction function1 = generator.createFromText(LanguageLevel.forElement(expression), PyFunction.class, builder.toString());
-          final PyElement generated = function1.getStatementList().getStatements()[0];
-          final PsiElement callElement;
-          if (generated instanceof PyReturnStatement) {
-            callElement = ((PyReturnStatement)generated).getExpression();
-          }
-          else if (generated instanceof PyExpressionStatement) {
-            callElement = ((PyExpressionStatement)generated).getExpression();
-          }
-          else {
-            callElement = null;
-          }
-
-          PyPsiUtils.assertValid(expression);
-          List<SimpleMatch> duplicates = collectDuplicates(finder, expression, insertedMethod);
-          // When a single reference is extracted into an identity function, prevent unrelated expressions being replaced with calls to it
-          if (expression instanceof PyReferenceExpression) {
-            duplicates = ContainerUtil.filter(duplicates, it -> it.getStartElement() == it.getEndElement() &&
-                                                                expression.getText().equals(it.getStartElement().getText()));
-          }
-
-          // replace statements with call
-          PsiElement insertedCallElement = null;
-          PsiFile file = expression.getContainingFile();
-          SmartPointerManager pointerManager = SmartPointerManager.getInstance(project);
-          if (processDuplicates) {
-            pointers.addAll(
-              ContainerUtil.map(duplicates, p -> pointerManager.createSmartPsiFileRangePointer(file, p.getStartElement().getTextRange())));
-          }
-          if (callElement != null) {
-            insertedCallElement = WriteAction.compute(() -> PyReplaceExpressionUtil.replaceExpression(expression, callElement));
-            processDuplicatesAndAddImports(project, editor, processDuplicates, pointers, methodSettings, insertedMethod,
-                                           duplicates, insertedCallElement, file, pointerManager);
-          }
-          setSelectionAndCaret(editor, insertedCallElement);
-          // Set editor
-        });
-    }
-    return pointers;
+    });
   }
 
   @RequiredUIAccess
@@ -769,11 +778,11 @@ public final class PyExtractMethodUtil {
   }
 
   @RequiredUIAccess
-  private static @Nullable PyExtractMethodSettings getNameAndVariableData(final Project project,
-                                                                          final PyCodeFragment fragment,
-                                                                          final PsiElement element,
-                                                                          final boolean isClassMethod,
-                                                                          final boolean isStaticMethod) {
+  private static CompletableFuture<@Nullable PyExtractMethodSettings> getNameAndVariableData(final Project project,
+                                                                                         final PyCodeFragment fragment,
+                                                                                         final PsiElement element,
+                                                                                         final boolean isClassMethod,
+                                                                                         final boolean isStaticMethod) {
     final ExtractMethodValidator validator = new PyExtractMethodValidator(element, project);
     if (Application.get().isUnitTestMode()) {
       String name = System.getProperty(NAME);
@@ -782,15 +791,7 @@ public final class PyExtractMethodUtil {
       }
       final String error = validator.check(name);
       if (error != null) {
-        if (Application.get().isUnitTestMode()) {
-          throw new CommonRefactoringUtil.RefactoringErrorHintException(error);
-        }
-        if (Messages.showOkCancelDialog(project,
-                                        error + ". " + RefactoringLocalize.doYouWishToContinue().get(),
-                                        RefactoringLocalize.warningTitle().get(),
-                                        UIUtil.getWarningIcon()) != Messages.OK) {
-          throw new CommonRefactoringUtil.RefactoringErrorHintException(error);
-        }
+        throw new CommonRefactoringUtil.RefactoringErrorHintException(error);
       }
       final List<PyVariableData> data = new ArrayList<>();
       for (String in : fragment.getInputVariables()) {
@@ -802,15 +803,14 @@ public final class PyExtractMethodUtil {
         d.type = fragment.getInputType(in);
         data.add(d);
       }
-      return new PyExtractMethodSettings(name, data.toArray(new PyVariableData[0]), fragment.getOutputType(),
-                                         fragment.getOutputTypes(), getAddTypeAnnotations(project));
+      return CompletableFuture.completedFuture(new PyExtractMethodSettings(name, data.toArray(new PyVariableData[0]),
+                                                                           fragment.getOutputType(), fragment.getOutputTypes(),
+                                                                           getAddTypeAnnotations(project)));
     }
 
     final boolean isMethod = PyPsiUtils.isMethodContext(element);
-    // TODO consulo: generic ExtractMethodDecorator<T>.createMethodSignature(ExtractMethodSettings<T>) missing; Consulo's decorator
-    // receives (methodName, variableDatas) only, so the type annotation flag and return type come from the stored setting and the fragment
-    final ExtractMethodDecorator decorator = (methodName, variableDatas) -> {
-      final boolean useTypeAnnotations = getAddTypeAnnotations(project);
+    final ExtractMethodDecorator<Object> decorator = settings -> {
+      PyExtractMethodSettings pySettings = (PyExtractMethodSettings)settings;
       List<Pair<String, @Nullable String>> parameters = new ArrayList<>();
       if (isClassMethod) {
         parameters.add(Pair.create("cls", null));
@@ -818,26 +818,21 @@ public final class PyExtractMethodUtil {
       else if (isMethod && !isStaticMethod) {
         parameters.add(Pair.create("self", null));
       }
-      for (AbstractVariableData variableData : variableDatas) {
+      for (PyVariableData variableData : pySettings.getAbstractVariableData()) {
         if (variableData.passAsParameter) {
-          String typeName = variableData instanceof PyVariableData pyVariableData
-                            ? pyVariableData.typeName
-                            : fragment.getInputTypeName(variableData.originalName);
-          parameters.add(Pair.create(variableData.name, useTypeAnnotations ? typeName : null));
+          parameters.add(Pair.create(variableData.name, pySettings.isUseTypeAnnotations() ? variableData.typeName : null));
         }
       }
       final StringBuilder builder = new StringBuilder();
-      PyFunctionBuilder.appendMethodSignature(builder, fragment.isAsync(), methodName, parameters,
-                                              useTypeAnnotations ? fragment.getOutputType() : null);
+      PyFunctionBuilder.appendMethodSignature(builder, fragment.isAsync(), pySettings.getMethodName(), parameters,
+                                              pySettings.isUseTypeAnnotations() ? pySettings.getReturnTypeName() : null);
 
       return builder.toString();
     };
 
-    PyExtractMethodSettings extractMethodSettings = PyRefactoringUiService.getInstance()
+    return PyRefactoringUiService.getInstance()
       .showExtractMethodDialog(project, "method_name", fragment, ArrayUtil.EMPTY_OBJECT_ARRAY, validator, decorator,
                                PythonFileType.INSTANCE, "python.reference.extractMethod");
-
-    return extractMethodSettings;
   }
 
   public static String getRefactoringId() {

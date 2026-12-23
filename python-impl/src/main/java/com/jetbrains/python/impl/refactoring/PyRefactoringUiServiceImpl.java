@@ -9,12 +9,8 @@ import com.jetbrains.python.psi.PyFunction;
 import com.jetbrains.python.impl.refactoring.inline.PyInlineFunctionDialog;
 import com.jetbrains.python.impl.codeInsight.codeFragment.PyCodeFragment;
 import com.jetbrains.python.impl.refactoring.extractmethod.PyExtractMethodSettings;
-import com.jetbrains.python.impl.refactoring.extractmethod.PyExtractMethodUtil;
-import com.jetbrains.python.impl.refactoring.extractmethod.PyVariableData;
 import consulo.annotation.component.ServiceImpl;
 import consulo.codeEditor.Editor;
-import consulo.language.editor.refactoring.extractMethod.AbstractExtractMethodDialog;
-import consulo.language.editor.refactoring.extractMethod.AbstractVariableData;
 import consulo.language.editor.refactoring.extractMethod.ExtractMethodDecorator;
 import consulo.language.editor.refactoring.extractMethod.ExtractMethodValidator;
 import consulo.language.editor.refactoring.introduce.IntroduceTargetChooser;
@@ -29,6 +25,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 @ServiceImpl
@@ -73,56 +70,28 @@ public final class PyRefactoringUiServiceImpl extends PyRefactoringUiService {
 
     @Override
     @RequiredUIAccess
-    public @Nullable PyExtractMethodSettings showExtractMethodDialog(
+    public CompletableFuture<@Nullable PyExtractMethodSettings> showExtractMethodDialog(
         Project project,
         String defaultName,
         PyCodeFragment fragment,
         Object[] visibilityVariants,
         ExtractMethodValidator validator,
-        ExtractMethodDecorator decorator,
+        ExtractMethodDecorator<Object> decorator,
         FileType type,
         String helpId
     ) {
-        // TODO consulo: JB shows PyExtractMethodDialog (python-refactoring, with the "add type annotations" checkbox) here;
-        // it needs the generic AbstractExtractMethodDialog<T> API (innerCreateVariableDataByNames, getParameterColumns,
-        // updateSignature hooks) missing in Consulo, so the platform AbstractExtractMethodDialog used by Consulo before is kept
-        AbstractExtractMethodDialog dialog = new AbstractExtractMethodDialog(project, defaultName, fragment, validator, decorator, type) {
+        PyExtractMethodDialog dialog = new PyExtractMethodDialog(project, defaultName, fragment, visibilityVariants, validator, decorator, type) {
             @Override
-            protected String getHelpId() {
+            public String getHelpId() {
                 return helpId;
             }
         };
-        dialog.show();
-
-        //return if don`t want to extract method
-        if (!dialog.isOK()) {
-            return null;
-        }
-
-        AbstractVariableData[] abstractVariableData = dialog.getAbstractVariableData();
-        PyVariableData[] variableData = new PyVariableData[abstractVariableData.length];
-        for (int i = 0; i < abstractVariableData.length; i++) {
-            AbstractVariableData data = abstractVariableData[i];
-            PyVariableData d = new PyVariableData();
-            d.name = data.name;
-            d.originalName = data.originalName;
-            d.passAsParameter = data.passAsParameter;
-            d.typeName = fragment.getInputTypeName(data.originalName);
-            d.type = fragment.getInputType(data.originalName);
-            variableData[i] = d;
-        }
-        return new PyExtractMethodSettings(
-            dialog.getMethodName(),
-            variableData,
-            fragment.getOutputType(),
-            fragment.getOutputTypes(),
-            PyExtractMethodUtil.getAddTypeAnnotations(project)
-        );
+        return dialog.showAsync().thenApply(ok -> ok ? dialog.getExtractMethodSettings() : null);
     }
 
     @Override
     @RequiredUIAccess
     public void showPyInlineFunctionDialog(Project project, Editor editor, PyFunction function, @Nullable PsiReference reference) {
-        new PyInlineFunctionDialog(project, editor, function, reference).show();
+        new PyInlineFunctionDialog(project, editor, function, reference).showAsync();
     }
 }
