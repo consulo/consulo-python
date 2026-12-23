@@ -210,11 +210,6 @@
       <add-to-group group-id="ToolsMenu" anchor="last"/>
     </group>
 
-    <action id="PyInvertBooleanAction" class="com.jetbrains.python.impl.refactoring.invertBoolean.PyInvertBooleanAction"
-            text="Invert Boolean">
-      <add-to-group group-id="RefactoringMenu" anchor="last"/>
-    </action>
-
     <action id="PyManagePackages" class="com.jetbrains.python.impl.packaging.PyManagePackagesAction" text="Manage Python Packages...">
       <add-to-group group-id="ToolsMenu" anchor="last"/>
     </action>

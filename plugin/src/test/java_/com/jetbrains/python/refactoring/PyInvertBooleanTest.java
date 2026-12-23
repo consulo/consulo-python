@@ -6,7 +6,7 @@ import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiNamedElement;
 import com.intellij.testFramework.TestDataPath;
 import com.jetbrains.python.fixtures.PyTestCase;
-import com.jetbrains.python.impl.refactoring.invertBoolean.PyInvertBooleanProcessor;
+import consulo.language.editor.refactoring.invertBoolean.InvertBooleanProcessor;
 
 import java.util.List;
 
@@ -37,7 +37,7 @@ public abstract class PyInvertBooleanTest extends PyTestCase {
     PsiNamedElement target = (PsiNamedElement)element;
     String name = target.getName();
     assertNotNull(name);
-    new PyInvertBooleanProcessor(target, "not"+ StringUtil.toTitleCase(name)).run();
+    new InvertBooleanProcessor(target, "not"+ StringUtil.toTitleCase(name)).run();
     myFixture.checkResultByFile("refactoring/invertBoolean/" + getTestName(true) + ".after.py");
   }
 }
