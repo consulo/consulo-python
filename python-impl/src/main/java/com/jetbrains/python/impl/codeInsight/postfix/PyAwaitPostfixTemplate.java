@@ -5,6 +5,7 @@ import com.jetbrains.python.impl.codeInsight.dataflow.scope.ScopeUtil;
 import com.jetbrains.python.impl.validation.PyImplicitAsyncContextProvider;
 import consulo.application.dumb.DumbAware;
 import consulo.language.editor.postfixTemplate.PostfixTemplateProvider;
+import consulo.language.editor.refactoring.postfixTemplate.StringBasedPostfixTemplate;
 import consulo.language.psi.PsiElement;
 
 import java.util.function.Predicate;

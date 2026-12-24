@@ -137,7 +137,7 @@ public final class PyExtractMethodUtil {
     final boolean isStaticMethod = flags != null && flags.isStaticMethod();
 
     // collect statements
-    final List<PsiElement> elementsRange = getElementsOfRange(statement1, statement2);
+    final List<PsiElement> elementsRange = PsiTreeUtil.getElementsOfRange(statement1, statement2);
     if (elementsRange.isEmpty()) {
       CommonRefactoringUtil.showErrorHint(project, editor,
                                           PyLocalize.refactoringExtractMethodErrorEmptyFragment(),
@@ -520,7 +520,7 @@ public final class PyExtractMethodUtil {
 
   @RequiredWriteAction
   private static PsiElement replaceElements(final SimpleMatch match, final PsiElement element) {
-    final List<PsiElement> elementsRange = getElementsOfRange(match.getStartElement(), match.getEndElement());
+    final List<PsiElement> elementsRange = PsiTreeUtil.getElementsOfRange(match.getStartElement(), match.getEndElement());
     final Map<String, String> changedParameters = match.getChangedParameters();
     PsiElement callElement = element;
     final PyElementGenerator generator = PyElementGenerator.getInstance(callElement.getProject());
@@ -900,18 +900,5 @@ public final class PyExtractMethodUtil {
   public static boolean getAddTypeAnnotations(Project project) {
     boolean selected = ProjectPropertiesComponent.getInstance(project).getBoolean(ADD_TYPE_ANNOTATIONS_VALUE_KEY, ADD_TYPE_ANNOTATIONS_DEFAULT);
     return selected;
-  }
-
-  // TODO consulo: PsiTreeUtil.getElementsOfRange missing (copy of the JB platform method)
-  private static List<PsiElement> getElementsOfRange(PsiElement start, PsiElement end) {
-    List<PsiElement> result = new ArrayList<>();
-    for (PsiElement e = start; e != end; e = e.getNextSibling()) {
-      if (e == null) {
-        throw new IllegalArgumentException("Invalid start-end range");
-      }
-      result.add(e);
-    }
-    result.add(end);
-    return result;
   }
 }

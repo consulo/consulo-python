@@ -3,6 +3,7 @@ package com.jetbrains.python.impl.codeInsight.postfix;
 
 import consulo.application.dumb.DumbAware;
 import consulo.language.editor.postfixTemplate.PostfixTemplateProvider;
+import consulo.language.editor.refactoring.postfixTemplate.StringBasedPostfixTemplate;
 import consulo.language.editor.template.Template;
 import consulo.language.editor.template.TextExpression;
 import consulo.language.psi.PsiElement;

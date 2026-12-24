@@ -7,6 +7,7 @@ import consulo.codeEditor.Editor;
 import consulo.document.Document;
 import consulo.document.RangeMarker;
 import consulo.language.editor.postfixTemplate.PostfixTemplateProvider;
+import consulo.language.editor.refactoring.postfixTemplate.StringBasedPostfixTemplate;
 import consulo.language.editor.template.Template;
 import consulo.language.editor.template.TemplateManager;
 import consulo.language.editor.template.TextExpression;

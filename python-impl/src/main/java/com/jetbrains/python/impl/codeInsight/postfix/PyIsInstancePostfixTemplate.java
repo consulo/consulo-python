@@ -3,6 +3,7 @@ package com.jetbrains.python.impl.codeInsight.postfix;
 
 import consulo.application.dumb.DumbAware;
 import consulo.language.editor.postfixTemplate.PostfixTemplateProvider;
+import consulo.language.editor.refactoring.postfixTemplate.StringBasedPostfixTemplate;
 import consulo.language.psi.PsiElement;
 
 public class PyIsInstancePostfixTemplate extends StringBasedPostfixTemplate implements DumbAware {
