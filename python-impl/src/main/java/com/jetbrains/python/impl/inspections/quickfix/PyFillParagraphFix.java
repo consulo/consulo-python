@@ -19,6 +19,7 @@ import consulo.codeEditor.Editor;
 import consulo.ide.impl.idea.codeInsight.editorActions.fillParagraph.FillParagraphAction;
 import consulo.language.editor.intention.BaseIntentionAction;
 import consulo.language.editor.intention.HighPriorityAction;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.psi.PsiFile;
 import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
@@ -39,5 +40,10 @@ public class PyFillParagraphFix extends BaseIntentionAction implements HighPrior
     public void invoke(Project project, Editor editor, PsiFile file) throws IncorrectOperationException {
         FillParagraphAction action = new consulo.ide.impl.idea.codeInsight.editorActions.fillParagraph.FillParagraphAction();
         action.actionPerformedImpl(project, editor);
+    }
+
+    @Override
+    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+        return IntentionPreviewInfo.EMPTY;
     }
 }

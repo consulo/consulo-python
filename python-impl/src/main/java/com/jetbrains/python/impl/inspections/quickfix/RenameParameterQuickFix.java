@@ -6,6 +6,7 @@ import com.jetbrains.python.psi.PyNamedParameter;
 import consulo.annotation.access.RequiredWriteAction;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.psi.PsiElement;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
@@ -34,5 +35,10 @@ public class RenameParameterQuickFix implements LocalQuickFix {
     @Override
     public LocalizeValue getName() {
         return PyLocalize.qfixRenameParameter(myNewName);
+    }
+
+    @Override
+    public IntentionPreviewInfo generatePreview(Project project, ProblemDescriptor previewDescriptor) {
+        return IntentionPreviewInfo.EMPTY;
     }
 }

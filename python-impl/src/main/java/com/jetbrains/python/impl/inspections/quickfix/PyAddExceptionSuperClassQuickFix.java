@@ -35,6 +35,9 @@ public class PyAddExceptionSuperClassQuickFix implements LocalQuickFix {
                 PsiPolyVariantReference reference = ((PyReferenceExpression)callee).getReference();
                 PsiElement psiElement = reference.resolve();
                 if (psiElement instanceof PyClass) {
+                    if (PyQuickFixUtil.isOutOfPreview(psiElement)) {
+                        return;
+                    }
                     PyElementGenerator generator = PyElementGenerator.getInstance(project);
                     PyArgumentList list = ((PyClass)psiElement).getSuperClassExpressionList();
                     if (list != null) {

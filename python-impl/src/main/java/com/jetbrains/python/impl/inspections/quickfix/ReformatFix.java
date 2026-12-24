@@ -17,7 +17,6 @@ package com.jetbrains.python.impl.inspections.quickfix;
 
 import consulo.codeEditor.Editor;
 import consulo.language.codeStyle.CodeStyleManager;
-import consulo.language.editor.FileModificationService;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.intention.HighPriorityAction;
@@ -53,9 +52,6 @@ public class ReformatFix implements SyntheticIntentionAction, LocalQuickFix, Hig
 
     @Override
     public void invoke(Project project, Editor editor, PsiFile file) throws IncorrectOperationException {
-        if (!FileModificationService.getInstance().prepareFileForWrite(file)) {
-            return;
-        }
         CodeStyleManager.getInstance(project).reformat(file);
     }
 

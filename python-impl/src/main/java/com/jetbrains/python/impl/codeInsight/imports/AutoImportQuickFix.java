@@ -297,5 +297,11 @@ public class AutoImportQuickFix extends LocalQuickFixOnPsiElement implements Hig
         protected ImportFromExistingAction createAction() {
             return new ImportFromExistingAction(getStartElement(), getCandidates(), getNameToImport(), null, isUseQualifiedImport(), true);
         }
+
+        @Override
+        public @Nullable AutoImportQuickFix getFileModifierForPreview(PsiFile target) {
+            AutoImportQuickFix fix = super.getFileModifierForPreview(target);
+            return fix == null ? null : fix.forLocalImport();
+        }
     }
 }

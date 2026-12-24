@@ -24,6 +24,7 @@ import consulo.application.WriteAction;
 import consulo.document.util.TextRange;
 import consulo.language.editor.CodeInsightUtilCore;
 import consulo.language.editor.FileModificationService;
+import consulo.language.editor.intention.preview.IntentionPreviewUtils;
 import consulo.language.editor.template.TemplateBuilder;
 import consulo.language.editor.template.TemplateBuilderFactory;
 import consulo.language.psi.PsiComment;
@@ -151,7 +152,7 @@ public final class PyTypeHintGenerationUtil {
             throw new IllegalArgumentException("Target '" + target.getText() + "' doesn't belong to Python 3.6+ project: " + langLevel);
         }
 
-        if (!FileModificationService.getInstance().preparePsiElementForWrite(target)) {
+        if (!IntentionPreviewUtils.prepareElementForWrite(target)) {
             return;
         }
 
@@ -177,7 +178,7 @@ public final class PyTypeHintGenerationUtil {
             addOrUpdateAnnotatedStatement = () -> (PyAnnotationOwner) statement.getParent().addBefore(declaration, statement);
         }
 
-        WriteAction.run(() -> {
+        IntentionPreviewUtils.write(() -> {
             PyAnnotationOwner createdAnnotationOwner = addOrUpdateAnnotatedStatement.getWithException();
             if (createdAnnotationOwner == null) {
                 return;

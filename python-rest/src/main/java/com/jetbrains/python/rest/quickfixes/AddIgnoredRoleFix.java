@@ -54,4 +54,9 @@ public class AddIgnoredRoleFix implements LocalQuickFix, LowPriorityAction {
             }
         );
     }
+
+    @Override
+    public boolean startInWriteAction() {
+        return false;
+    }
 }

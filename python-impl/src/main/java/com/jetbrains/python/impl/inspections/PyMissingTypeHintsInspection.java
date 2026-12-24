@@ -17,6 +17,7 @@ import consulo.language.editor.inspection.LocalInspectionToolSession;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.inspection.ProblemsHolder;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.editor.rawHighlight.HighlightDisplayLevel;
 import consulo.language.psi.PsiElementVisitor;
 import consulo.language.psi.util.PsiTreeUtil;
@@ -137,6 +138,11 @@ public final class PyMissingTypeHintsInspection extends PyInspection {
             if (function != null) {
                 PythonUiService.getInstance().annotateTypesIntention(PyQuickFixUtil.getEditor(function), function);
             }
+        }
+
+        @Override
+        public IntentionPreviewInfo generatePreview(Project project, ProblemDescriptor previewDescriptor) {
+            return IntentionPreviewInfo.EMPTY;
         }
     }
 }

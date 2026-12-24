@@ -18,6 +18,7 @@ import consulo.language.editor.inspection.LocalInspectionToolSession;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.inspection.ProblemsHolder;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.editor.rawHighlight.HighlightDisplayLevel;
 import consulo.language.psi.PsiDirectory;
 import consulo.language.psi.PsiDocumentManager;
@@ -176,8 +177,11 @@ public class PyRelativeImportInspection extends PyInspection {
             ProjectUndoManager.getInstance(project).undoableActionPerformed(undoableAction);
         }
 
-        // TODO consulo: IntentionPreviewInfo missing - JB generatePreview returns IntentionPreviewInfo.EMPTY:
-        //  the quick fix updates a directory's properties in the project structure, nothing changes in the current file
+        // the fix updates a property of a directory in the project structure, nothing changes in the current file
+        @Override
+        public IntentionPreviewInfo generatePreview(Project project, ProblemDescriptor previewDescriptor) {
+            return IntentionPreviewInfo.EMPTY;
+        }
     }
 
     // JB: PsiUpdateModCommandQuickFix (ModCommand API is not available in Consulo)

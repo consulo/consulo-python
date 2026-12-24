@@ -9,6 +9,7 @@ import com.jetbrains.python.psi.impl.PyPsiUtils;
 import consulo.document.Document;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.inspection.SuppressQuickFix;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.psi.PsiComment;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
@@ -147,5 +148,10 @@ public class PySuppressWithTypeIgnoreFix implements SuppressQuickFix {
      */
     public static PySuppressWithTypeIgnoreFix forCode(String code) {
         return new PySuppressWithTypeIgnoreFix(code);
+    }
+
+    @Override
+    public IntentionPreviewInfo generatePreview(Project project, ProblemDescriptor previewDescriptor) {
+        return IntentionPreviewInfo.EMPTY;
     }
 }

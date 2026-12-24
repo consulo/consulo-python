@@ -8,7 +8,6 @@ import consulo.document.Document;
 import consulo.document.util.TextRange;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
-import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiFile;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
@@ -30,7 +29,7 @@ public class ConvertIndentsFix implements LocalQuickFix {
     @RequiredWriteAction
     public void applyFix(Project project, ProblemDescriptor descriptor) {
         PsiFile file = descriptor.getPsiElement().getContainingFile();
-        Document document = PsiDocumentManager.getInstance(project).getDocument(file);
+        Document document = file.getViewProvider().getDocument();
         if (document != null) {
             int tabSize = PythonCodeStyleService.getInstance().getIndentSize(file);
             TextRange allDoc = new TextRange(0, document.getTextLength());

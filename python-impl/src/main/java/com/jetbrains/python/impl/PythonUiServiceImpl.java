@@ -34,6 +34,7 @@ import consulo.fileEditor.FileEditor;
 import consulo.fileEditor.FileEditorManager;
 import consulo.language.editor.hint.HintManager;
 import consulo.language.editor.inspection.LocalQuickFix;
+import consulo.language.editor.intention.preview.IntentionPreviewUtils;
 import consulo.language.editor.refactoring.rename.RenameProcessor;
 import consulo.language.inject.InjectedLanguageManager;
 import consulo.language.psi.PsiElement;
@@ -161,6 +162,9 @@ public final class PythonUiServiceImpl extends PythonUiService {
      * @param notificationType message type, changes the icon and the background.
      */
     private static void showBalloon(Project project, String message, NotificationType notificationType) {
+        if (IntentionPreviewUtils.isIntentionPreviewActive()) {
+            return;
+        }
         // ripped from com.intellij.openapi.vcs.changes.ui.ChangesViewBalloonProblemNotifier
         JFrame frame = WindowManager.getInstance().getFrame(project.isDefault() ? null : project);
         if (frame == null) {
@@ -206,6 +210,9 @@ public final class PythonUiServiceImpl extends PythonUiService {
         String obscured,
         @Nullable String name
     ) {
+        if (IntentionPreviewUtils.isIntentionPreviewActive()) {
+            return !conflicts.isEmpty();
+        }
         // Consulo keeps the JB logic and its NameUsage in DeclarationConflictChecker
         return DeclarationConflictChecker.showConflicts(project, (List<Pair<PsiElement, PsiElement>>) conflicts, obscured, name);
     }

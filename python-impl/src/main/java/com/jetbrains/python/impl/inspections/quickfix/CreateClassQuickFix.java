@@ -12,6 +12,7 @@ import consulo.annotation.access.RequiredWriteAction;
 import consulo.language.editor.CodeInsightUtilCore;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
+import consulo.language.editor.intention.preview.IntentionPreviewUtils;
 import consulo.language.editor.template.TemplateBuilder;
 import consulo.language.editor.template.TemplateBuilderFactory;
 import consulo.language.inject.InjectedLanguageManager;
@@ -23,6 +24,7 @@ import consulo.language.psi.SmartPsiElementPointer;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
+import org.jspecify.annotations.Nullable;
 
 public class CreateClassQuickFix implements LocalQuickFix {
     private final String myClassName;
@@ -86,7 +88,11 @@ public class CreateClassQuickFix implements LocalQuickFix {
     }
 
     @Override
-    public FileModifier getFileModifierForPreview(PsiFile target) {
+    public @Nullable FileModifier getFileModifierForPreview(PsiFile target) {
+        // the class is created in another file, there is nothing to show in the copy of the current one
+        if (myTargetFile.getElement() != IntentionPreviewUtils.getOriginalFile(target)) {
+            return null;
+        }
         return new CreateClassQuickFix(myClassName, target);
     }
 }

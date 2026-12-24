@@ -15,6 +15,7 @@ import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
 import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
@@ -132,5 +133,16 @@ public final class PyGenerateDocstringIntention extends PyBaseIntentionAction {
             settings.setFormat(DocStringFormat.fromNameOrPlain(values.get(i)));
         }
         return true;
+    }
+
+    @Override
+    @RequiredReadAction
+    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+        // with the plain format the intention asks for another one and changes the settings
+        Module module = DocStringParser.getModuleForElement(psiFile);
+        if (module == null || PyDocumentationSettings.getInstance(module).isPlain(psiFile)) {
+            return IntentionPreviewInfo.EMPTY;
+        }
+        return super.generatePreview(project, editor, psiFile);
     }
 }

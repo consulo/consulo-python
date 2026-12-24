@@ -4,6 +4,7 @@ package com.jetbrains.python.impl.inspections.quickfix;
 import consulo.localize.LocalizeValue;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.project.Project;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.util.PsiTreeUtil;
@@ -70,5 +71,10 @@ public class PyRemoveParameterQuickFix implements LocalQuickFix {
         }
 
         psi.delete();
+    }
+
+    @Override
+    public IntentionPreviewInfo generatePreview(Project project, ProblemDescriptor previewDescriptor) {
+        return IntentionPreviewInfo.EMPTY;
     }
 }

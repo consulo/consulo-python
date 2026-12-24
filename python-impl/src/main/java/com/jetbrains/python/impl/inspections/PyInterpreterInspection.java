@@ -79,6 +79,11 @@ public class PyInterpreterInspection extends PyInspection {
         }
 
         @Override
+        public boolean startInWriteAction() {
+            return false;
+        }
+
+        @Override
         public void applyFix(final Project project, ProblemDescriptor descriptor) {
             ApplicationManager.getApplication().invokeLater(new Runnable() {
                 @Override

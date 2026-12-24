@@ -13,6 +13,7 @@ import com.jetbrains.python.psi.PyReferenceExpression;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
 import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
@@ -87,6 +88,11 @@ public final class PyConvertStaticMethodToFunctionIntention extends PyBaseIntent
                 PyUtil.removeQualifier((PyReferenceExpression)usageElement);
             }
         }
+    }
+
+    @Override
+    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+        return IntentionPreviewInfo.EMPTY;
     }
 }
 

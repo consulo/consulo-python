@@ -43,4 +43,9 @@ public class ConfigureTemplateDirectoriesAction implements LocalQuickFix, LowPri
             }
         }, Application.get().getNoneModalityState());
     }
+
+    @Override
+    public boolean startInWriteAction() {
+        return false;
+    }
 }

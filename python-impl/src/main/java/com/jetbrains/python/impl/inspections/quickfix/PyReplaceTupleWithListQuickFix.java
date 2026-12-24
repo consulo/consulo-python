@@ -34,6 +34,9 @@ public class PyReplaceTupleWithListQuickFix implements LocalQuickFix {
                 TypeEvalContext context = TypeEvalContext.userInitiated(project, element.getContainingFile());
                 PyResolveContext resolveContext = PyResolveContext.defaultContext(context);
                 element = referenceExpression.followAssignmentsChain(resolveContext).getElement(); // Consulo: no ModPsiUpdater.getWritable, fix runs on the physical file
+                if (element == null || PyQuickFixUtil.isOutOfPreview(element)) {
+                    return;
+                }
                 if (element instanceof PyParenthesizedExpression) {
                     PyExpression expression = ((PyParenthesizedExpression)element).getContainedExpression();
                     replaceWithListLiteral(element, (PyTupleExpression)expression);

@@ -45,6 +45,9 @@ public class PyAddPropertyForFieldQuickFix implements LocalQuickFix {
             if (resolved instanceof PyTargetExpression target) {
                 PyClass containingClass = target.getContainingClass();
                 if (containingClass != null) {
+                    if (PyQuickFixUtil.isOutOfPreview(containingClass)) {
+                        return;
+                    }
                     String name = target.getName();
                     if (name == null) {
                         return;

@@ -19,7 +19,6 @@ import com.jetbrains.python.psi.LanguageLevel;
 import com.jetbrains.python.psi.PyElementGenerator;
 import com.jetbrains.python.psi.PyFile;
 import com.jetbrains.python.psi.PyFromImportStatement;
-import consulo.language.editor.FileModificationService;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.psi.PsiElement;
@@ -41,9 +40,6 @@ public class UnresolvedRefAddFutureImportQuickFix implements LocalQuickFix {
     public void applyFix(Project project, ProblemDescriptor descriptor) {
         PsiElement element = descriptor.getPsiElement();
         PyFile file = (PyFile) element.getContainingFile();
-        if (!FileModificationService.getInstance().prepareFileForWrite(file)) {
-            return;
-        }
         PyElementGenerator elementGenerator = PyElementGenerator.getInstance(project);
         PyFromImportStatement statement = elementGenerator.createFromText(LanguageLevel.forElement(element), PyFromImportStatement.class,
             "from __future__ import with_statement"

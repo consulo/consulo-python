@@ -4,6 +4,7 @@ package com.jetbrains.python.impl.inspections.quickfix;
 import com.jetbrains.python.psi.PyReferenceExpression;
 import consulo.codeEditor.Editor;
 import consulo.document.Document;
+import consulo.language.editor.intention.preview.IntentionPreviewUtils;
 import consulo.language.editor.util.PsiEditorUtil;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
@@ -17,6 +18,13 @@ public final class PyQuickFixUtil {
         }
 
         return PsiEditorUtil.findEditor(element);
+    }
+
+    /**
+     * @return true if the element must stay as it is: a preview is being computed, and the element is not in the previewed copy of the file
+     */
+    public static boolean isOutOfPreview(PsiElement element) {
+        return IntentionPreviewUtils.isIntentionPreviewActive() && !IntentionPreviewUtils.isPreviewElement(element);
     }
 
     public static @Nullable PsiElement dereference(PsiElement element) {

@@ -28,9 +28,9 @@ import com.jetbrains.python.psi.types.PyType;
 import com.jetbrains.python.psi.types.TypeEvalContext;
 import consulo.annotation.access.RequiredWriteAction;
 import consulo.language.editor.CodeInsightUtilCore;
-import consulo.language.editor.FileModificationService;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
+import consulo.language.editor.intention.preview.IntentionPreviewUtils;
 import consulo.language.editor.template.TemplateBuilder;
 import consulo.language.editor.template.TemplateBuilderFactory;
 import consulo.language.psi.PsiElement;
@@ -75,9 +75,12 @@ public class AddMethodQuickFix implements LocalQuickFix {
                 return;
             }
             PyClass cls = type.getPyClass();
+            if (PyQuickFixUtil.isOutOfPreview(cls)) {
+                return;
+            }
             boolean callByClass = type.isDefinition();
             PyStatementList clsStmtList = cls.getStatementList();
-            sure(FileModificationService.getInstance().preparePsiElementForWrite(clsStmtList));
+            sure(IntentionPreviewUtils.prepareElementForWrite(clsStmtList));
             // try to at least match parameter count
             // TODO: get parameter style from code style
             PyFunctionBuilder builder = new PyFunctionBuilder(myIdentifier, cls);

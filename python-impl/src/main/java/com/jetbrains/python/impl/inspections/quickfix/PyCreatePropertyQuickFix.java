@@ -43,6 +43,9 @@ public class PyCreatePropertyQuickFix implements LocalQuickFix {
                 PyType type = TypeEvalContext.codeAnalysis(element.getProject(), element.getContainingFile()).getType(qualifier);
                 if (type instanceof PyClassType) {
                     PyClass cls = ((PyClassType)type).getPyClass();
+                    if (PyQuickFixUtil.isOutOfPreview(cls)) {
+                        return;
+                    }
                     String propertyName = ((PyQualifiedExpression)element).getName();
                     if (propertyName == null) {
                         return;

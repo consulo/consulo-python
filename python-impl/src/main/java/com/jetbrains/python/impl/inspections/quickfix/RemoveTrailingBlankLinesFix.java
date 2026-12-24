@@ -21,7 +21,6 @@ import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.intention.HighPriorityAction;
 import consulo.language.editor.intention.IntentionAction;
-import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiFile;
 import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
@@ -62,7 +61,7 @@ public class RemoveTrailingBlankLinesFix implements LocalQuickFix, IntentionActi
     }
 
     private static void removeTrailingBlankLines(PsiFile file) {
-        Document document = PsiDocumentManager.getInstance(file.getProject()).getDocument(file);
+        Document document = file.getViewProvider().getDocument();
         if (document == null) {
             return;
         }
