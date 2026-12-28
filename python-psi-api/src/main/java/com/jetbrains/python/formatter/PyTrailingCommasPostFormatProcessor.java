@@ -23,6 +23,7 @@ import consulo.language.codeStyle.CodeStyleSettings;
 import consulo.language.codeStyle.CommonCodeStyleSettings;
 import consulo.language.codeStyle.PostFormatProcessor;
 import consulo.language.codeStyle.PostFormatProcessorHelper;
+import consulo.language.codeStyle.property.CodeStyleValues;
 import consulo.language.psi.PsiComment;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -66,13 +67,13 @@ public class PyTrailingCommasPostFormatProcessor implements PostFormatProcessor 
 
   private static class TrailingCommaInsertVisitor extends PyAstRecursiveElementVisitor {
 
-    private final PyCodeStyleSettings pySettings;
+    private final CodeStyleValues pySettings;
     private final CommonCodeStyleSettings pyCommonSettings;
     private final PostFormatProcessorHelper helper;
     private final CodeStyleManager codeStyleManager;
 
     TrailingCommaInsertVisitor(CodeStyleSettings settings, TextRange range, Project project) {
-      pySettings = settings.getCustomSettings(PyCodeStyleSettings.class);
+      pySettings = PyCodeStyle.of(settings);
       pyCommonSettings = settings.getCommonSettings(PythonLanguage.getInstance());
       helper = new PostFormatProcessorHelper(pyCommonSettings);
       helper.setResultTextRange(range);
@@ -103,7 +104,7 @@ public class PyTrailingCommasPostFormatProcessor implements PostFormatProcessor 
 
     @Override
     public void visitPyParameterList(PyAstParameterList node) {
-      if (pySettings.USE_TRAILING_COMMA_IN_PARAMETER_LIST) {
+      if (pySettings.get(PyCodeStyle.USE_TRAILING_COMMA_IN_PARAMETER_LIST)) {
         processContainer(node, Arrays.asList(node.getParameters()));
       }
       super.visitPyParameterList(node);
@@ -111,7 +112,7 @@ public class PyTrailingCommasPostFormatProcessor implements PostFormatProcessor 
 
     @Override
     public void visitPyArgumentList(PyAstArgumentList node) {
-      if (pySettings.USE_TRAILING_COMMA_IN_ARGUMENTS_LIST) {
+      if (pySettings.get(PyCodeStyle.USE_TRAILING_COMMA_IN_ARGUMENTS_LIST)) {
         processContainer(node, Arrays.asList(node.getArguments()));
       }
       super.visitPyArgumentList(node);
@@ -119,14 +120,14 @@ public class PyTrailingCommasPostFormatProcessor implements PostFormatProcessor 
 
     @Override
     public void visitPyTupleExpression(PyAstTupleExpression<?> node) {
-      if (pySettings.USE_TRAILING_COMMA_IN_COLLECTIONS && helper.isElementFullyInRange(node)) {
+      if (pySettings.get(PyCodeStyle.USE_TRAILING_COMMA_IN_COLLECTIONS) && helper.isElementFullyInRange(node)) {
         processTupleExpression(node);
       }
       super.visitPyTupleExpression(node);
     }
 
     private void processCollectionLiteral(PyAstSequenceExpression node) {
-      if (pySettings.USE_TRAILING_COMMA_IN_COLLECTIONS) {
+      if (pySettings.get(PyCodeStyle.USE_TRAILING_COMMA_IN_COLLECTIONS)) {
         processContainer(node, Arrays.asList(node.getElements()));
       }
     }

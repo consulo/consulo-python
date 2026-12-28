@@ -7,7 +7,7 @@ import consulo.language.psi.PsiFile;
 import consulo.language.codeStyle.CodeStyleManager;
 import consulo.language.codeStyle.CodeStyleSettingsManager;
 import com.jetbrains.python.fixtures.PyTestCase;
-import com.jetbrains.python.formatter.PyCodeStyleSettings;
+import com.jetbrains.python.formatter.PyCodeStyle;
 import com.jetbrains.python.psi.LanguageLevel;
 import com.jetbrains.python.psi.PyElementGenerator;
 import com.jetbrains.python.impl.psi.impl.PythonLanguageLevelPusher;
@@ -201,7 +201,7 @@ public abstract class PyFormatterTest extends PyTestCase {
   }
 
   public void testSpaceWithinBraces() {  // PY-8069
-    settings().getCustomSettings(PyCodeStyleSettings.class).SPACE_WITHIN_BRACES = true;
+    PyCodeStyle.of(settings()).set(PyCodeStyle.SPACE_WITHIN_BRACES, true);
     doTest();
   }
 
@@ -260,7 +260,7 @@ public abstract class PyFormatterTest extends PyTestCase {
   }
 
   public void testIndentInComprehensions() {  // PY-8516
-    settings().getCustomSettings(PyCodeStyleSettings.class).ALIGN_COLLECTIONS_AND_COMPREHENSIONS = false;
+    PyCodeStyle.of(settings()).set(PyCodeStyle.ALIGN_COLLECTIONS_AND_COMPREHENSIONS, false);
     doTest();
   }
 
@@ -285,12 +285,12 @@ public abstract class PyFormatterTest extends PyTestCase {
   }
 
   public void testSpaceBeforeBackslash() {
-    settings().getCustomSettings(PyCodeStyleSettings.class).SPACE_BEFORE_BACKSLASH = false;
+    PyCodeStyle.of(settings()).set(PyCodeStyle.SPACE_BEFORE_BACKSLASH, false);
     doTest();
   }
 
   public void testNewLineAfterColon() {
-    settings().getCustomSettings(PyCodeStyleSettings.class).NEW_LINE_AFTER_COLON = true;
+    PyCodeStyle.of(settings()).set(PyCodeStyle.NEW_LINE_AFTER_COLON, true);
     doTest();
   }
 

@@ -1,0 +1,108 @@
+dict.alignment.none:
+    text: Do not align
+dict.alignment.on.colon:
+    text: Align on colon
+dict.alignment.on.value:
+    text: Align on value
+option.add.indent.inside.injections:
+    text: Add indent
+option.align.consecutive.assignments:
+    text: Align consecutive assignments
+option.blank.line.at.file.end:
+    text: Add line feed at the end of file
+option.blank.lines.after.imports:
+    text: After top-level imports
+option.blank.lines.after.local.imports:
+    text: After local imports
+option.blank.lines.around.class:
+    text: Around nested classes
+option.blank.lines.around.method:
+    text: Around methods and nested functions
+option.blank.lines.around.top.level.classes.functions:
+    text: Around top-level classes and functions
+option.blank.lines.before.first.method:
+    text: Before the first method
+option.dict.alignment:
+    text: Dict alignment
+option.force.parentheses.if.multiline:
+    text: Force parentheses if multiline
+option.force.trailing.comma.if.multiline:
+    text: Force trailing comma if multiline
+option.format.injected.fragments:
+    text: Format injected fragments
+option.hang.closing.brackets:
+    text: Hang closing brackets
+option.keep.blank.lines.in.code:
+    text: In the rest of the code
+option.keep.blank.lines.in.declarations:
+    text: Around declarations
+option.new.line.after.colon:
+    text: Single-clause statements
+option.new.line.after.colon.multi.clause:
+    text: Multi-clause statements
+option.new.line.after.left.bracket:
+    text: New line after '['
+option.optimize.imports.always.split.from.imports:
+    text: Always split imports
+option.optimize.imports.case.insensitive.order:
+    text: Sort case-insensitively
+option.optimize.imports.join.from.imports:
+    text: Join imports with the same source
+option.optimize.imports.sort.by.type.first:
+    text: 'Sort plain and "from" imports separately within a group'
+option.optimize.imports.sort.imports:
+    text: Sort import statements
+option.optimize.imports.sort.names.in.from.imports:
+    text: 'Sort imported names in "from" imports'
+option.right.bracket.on.new.line:
+    text: Place ']' on new line
+option.space.after.number.sign:
+    text: After '#'
+option.space.around.eq.in.keyword.argument:
+    text: Around = in keyword argument
+option.space.around.eq.in.named.parameter:
+    text: Around = in named parameter
+option.space.around.multiplicative.operators:
+    text: Multiplicative operators (*, @, /, %)
+option.space.around.power.operator:
+    text: Power operator (**)
+option.space.before.backslash:
+    text: Before '\'
+option.space.before.left.bracket:
+    text: Left bracket
+option.space.before.number.sign:
+    text: Before '#'
+option.space.within.braces:
+    text: Braces
+option.use.continuation.indent:
+    text: Use continuation indent
+page.imports:
+    text: Imports
+page.other:
+    text: Other
+reason.imports.are.joined:
+    text: Imports with the same source are joined
+reason.imports.are.not.sorted:
+    text: Import statements are not sorted
+section.collections.and.comprehensions:
+    text: Collections and Comprehensions
+section.dictionary.literals:
+    text: Dictionary literals
+section.force.new.line.after.colon:
+    text: Force new line after colon
+section.from.import.statements:
+    text: '"From" import statements'
+section.from.imports.structure:
+    text: 'Structure of "from" imports'
+section.function.call.arguments:
+    text: Function call arguments
+section.function.declaration.parameters:
+    text: Function declaration parameters
+section.injected.fragments:
+    text: Injected fragments
+section.list.literals:
+    text: List literals
+section.parenthesized.tuples:
+    text: Parenthesized tuple expressions
+section.set.literals:
+    text: Set literals

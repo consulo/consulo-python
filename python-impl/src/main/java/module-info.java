@@ -32,7 +32,6 @@ open module consulo.python.impl {
   requires consulo.language.api;
   requires consulo.language.copyright.api;
   requires consulo.language.code.style.api;
-  requires consulo.language.code.style.ui.api;
   requires consulo.language.editor.api;
   requires consulo.language.editor.refactoring.api;
   requires consulo.language.editor.ui.api;
@@ -144,7 +143,6 @@ open module consulo.python.impl {
   exports com.jetbrains.python.impl.editor.selectWord;
   exports com.jetbrains.python.impl.facet;
   exports com.jetbrains.python.impl.findUsages;
-  exports com.jetbrains.python.impl.formatter;
   exports com.jetbrains.python.impl.hierarchy;
   exports com.jetbrains.python.impl.hierarchy.call;
   exports com.jetbrains.python.impl.hierarchy.treestructures;

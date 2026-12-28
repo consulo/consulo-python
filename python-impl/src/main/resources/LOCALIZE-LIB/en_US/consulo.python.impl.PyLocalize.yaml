@@ -788,68 +788,6 @@ custom.type.mimic.name:
     text: Dynamic class based on {0}
 debug.popup.title.step.into.function:
     text: Step Into Function
-formatter.after.hash:
-    text: After '#'
-formatter.after.local.imports:
-    text: 'After local imports:'
-formatter.align.when.multiline:
-    text: Align when multiline
-formatter.around.eq.in.keyword.argument:
-    text: Around = in keyword argument
-formatter.around.eq.in.named.parameter:
-    text: Around = in named parameter
-formatter.around.multiplicative.operators:
-    text: Multiplicative operators (*, @, /, %)
-formatter.around.power.operator:
-    text: Power operator (**)
-formatter.around.top.level.classes.and.function:
-    text: 'Around top-level classes and functions:'
-formatter.around.top.level.imports:
-    text: 'After top-level imports:'
-formatter.before.backslash:
-    text: Before '\'
-formatter.before.hash:
-    text: Before '#'
-formatter.braces:
-    text: Braces
-formatter.collections.and.comprehensions:
-    text: Collections and Comprehensions
-formatter.dictionary.literals:
-    text: Dictionary literals
-formatter.force.new.line.after.colon:
-    text: Force new line after colon
-formatter.import.statements:
-    text: Import Statements
-formatter.imports.panel.join.from.imports.with.same.source:
-    text: Join "from" imports with the same source
-formatter.imports.panel.optimize.imports:
-    text: Optimize Imports
-formatter.imports.panel.sort.by.type:
-    text: Sort plain and "from" imports separately within a group
-formatter.imports.panel.sort.imports:
-    text: Sort import statements
-formatter.imports.panel.sort.names.in.from.imports:
-    text: Sort imported names in "from" imports
-formatter.imports.panel.title:
-    text: Imports
-formatter.left.bracket:
-    text: Left bracket
-formatter.multi.clause.statements:
-    text: Multi-clause statements
-formatter.panel.add.trailing.line.feed:
-    text: Add line feed at the end of file
-formatter.panel.dict.alignment.align.on.colon:
-    text: Align on colon
-formatter.panel.dict.alignment.align.on.value:
-    text: Align on value
-formatter.panel.dict.alignment.do.not.align:
-    text: Do not align
-formatter.panel.dict.alignment.label:
-    text: 'Dict alignment:'
-formatter.panel.use.continuation.indent.for.arguments:
-    text: Use continuation indent for arguments
-formatter.single.clause.statements:
-    text: Single-clause statements
 generic.words.x:
     text: 'Generic words ###'
 python:

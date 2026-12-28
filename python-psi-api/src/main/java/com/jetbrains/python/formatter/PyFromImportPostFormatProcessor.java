@@ -15,6 +15,7 @@ import consulo.language.codeStyle.CodeStyleManager;
 import consulo.language.codeStyle.CodeStyleSettings;
 import consulo.language.codeStyle.PostFormatProcessor;
 import consulo.language.codeStyle.PostFormatProcessorHelper;
+import consulo.language.codeStyle.property.CodeStyleValues;
 import consulo.language.psi.PsiComment;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -54,9 +55,10 @@ public final class PyFromImportPostFormatProcessor implements PostFormatProcesso
         final List<PyAstImportElement> importedNames = ContainerUtil.filter(node.getImportElements(), elem -> elem.getTextLength() != 0);
         if (importedNames.size() > 1) {
 
-          final PyCodeStyleSettings pySettings = myHelper.getSettings().getRootSettings().getCustomSettings(PyCodeStyleSettings.class);
-          final boolean forcedParens = pySettings.FROM_IMPORT_PARENTHESES_FORCE_IF_MULTILINE && PostFormatProcessorHelper.isMultiline(node);
-          final boolean forcedComma = pySettings.FROM_IMPORT_TRAILING_COMMA_IF_MULTILINE && PostFormatProcessorHelper.isMultiline(node);
+          final CodeStyleValues pySettings = PyCodeStyle.of(myHelper.getSettings().getRootSettings());
+          final boolean multiline = PostFormatProcessorHelper.isMultiline(node);
+          final boolean forcedParens = multiline && pySettings.get(PyCodeStyle.FROM_IMPORT_PARENTHESES_FORCE_IF_MULTILINE);
+          final boolean forcedComma = multiline && pySettings.get(PyCodeStyle.FROM_IMPORT_TRAILING_COMMA_IF_MULTILINE);
           final PyAstImportElement lastImportedName = importedNames.get(importedNames.size() - 1);
           final PsiElement afterLastName = PyPsiUtilsCore.getNextNonCommentSibling(lastImportedName, true);
           final PsiElement openingParen = node.getLeftParen();
@@ -124,8 +126,8 @@ public final class PyFromImportPostFormatProcessor implements PostFormatProcesso
           }
           lastElementWasComment = cur instanceof PsiComment;
         }
-        final PyCodeStyleSettings pySettings = myHelper.getSettings().getRootSettings().getCustomSettings(PyCodeStyleSettings.class);
-        if (lastVisibleNameCommaOffset != -1 && pySettings.FROM_IMPORT_TRAILING_COMMA_IF_MULTILINE) {
+        final CodeStyleValues pySettings = PyCodeStyle.of(myHelper.getSettings().getRootSettings());
+        if (lastVisibleNameCommaOffset != -1 && pySettings.get(PyCodeStyle.FROM_IMPORT_TRAILING_COMMA_IF_MULTILINE)) {
           newStatementText.insert(lastVisibleNameCommaOffset, ",");
         }
         if (lastElementWasComment) {

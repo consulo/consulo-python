@@ -5,7 +5,7 @@ import com.jetbrains.python.PyTokenTypes;
 import com.jetbrains.python.PythonFileType;
 import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.documentation.docstrings.DocStringParser;
-import com.jetbrains.python.formatter.PyCodeStyleSettings;
+import com.jetbrains.python.formatter.PyCodeStyle;
 import com.jetbrains.python.impl.HelperPackage;
 import com.jetbrains.python.impl.PythonHelper;
 import com.jetbrains.python.impl.codeInsight.imports.OptimizeImportsQuickFix;
@@ -40,6 +40,7 @@ import consulo.language.Language;
 import consulo.language.codeStyle.CodeStyle;
 import consulo.language.codeStyle.CodeStyleSettings;
 import consulo.language.codeStyle.CommonCodeStyleSettings;
+import consulo.language.codeStyle.property.CodeStyleValues;
 import consulo.language.editor.annotation.AnnotationBuilder;
 import consulo.language.editor.annotation.AnnotationHolder;
 import consulo.language.editor.annotation.ExternalAnnotator;
@@ -153,15 +154,15 @@ public final class Pep8ExternalAnnotator extends ExternalAnnotator<Pep8ExternalA
         // Consulo: the inspection options live in the tool state
         final PyPep8InspectionState toolState = profile.getToolState(PyPep8Inspection.INSPECTION_SHORT_NAME, psiFile);
         final CodeStyleSettings commonSettings = CodeStyle.getSettings(psiFile);
-        final PyCodeStyleSettings customSettings = CodeStyle.getCustomSettings(psiFile, PyCodeStyleSettings.class);
+        final CodeStyleValues customSettings = PyCodeStyle.of(commonSettings);
 
         final List<String> ignoredErrors = new ArrayList<>(toolState.ignoredErrors);
-        if (!customSettings.SPACE_AFTER_NUMBER_SIGN) {
+        if (!customSettings.get(PyCodeStyle.SPACE_AFTER_NUMBER_SIGN)) {
             ignoredErrors.add("E262"); // Block comment should start with a space
             ignoredErrors.add("E265"); // Inline comment should start with a space
         }
 
-        if (!customSettings.SPACE_BEFORE_NUMBER_SIGN) {
+        if (!customSettings.get(PyCodeStyle.SPACE_BEFORE_NUMBER_SIGN)) {
             ignoredErrors.add("E261"); // At least two spaces before inline comment
         }
 
@@ -173,7 +174,7 @@ public final class Pep8ExternalAnnotator extends ExternalAnnotator<Pep8ExternalA
             profile.getErrorLevel(key, psiFile),
             ignoredErrors,
             commonSettings.getRightMargin(PythonLanguage.getInstance()),
-            customSettings.HANG_CLOSING_BRACKETS);
+            customSettings.get(PyCodeStyle.HANG_CLOSING_BRACKETS));
     }
 
     public static class Results {
@@ -389,7 +390,7 @@ public final class Pep8ExternalAnnotator extends ExternalAnnotator<Pep8ExternalA
         }
 
         final CommonCodeStyleSettings commonSettings = CodeStyle.getLanguageSettings(file, PythonLanguage.getInstance());
-        final PyCodeStyleSettings pySettings = CodeStyle.getCustomSettings(file, PyCodeStyleSettings.class);
+        final CodeStyleValues pySettings = PyCodeStyle.of(file);
 
         if (element instanceof PsiWhiteSpace) {
             // E303 too many blank lines (num)
@@ -403,7 +404,7 @@ public final class Pep8ExternalAnnotator extends ExternalAnnotator<Pep8ExternalA
                     final boolean functionNearby = nonWhitespaceBefore instanceof PyFunction || nonWhitespaceAfter instanceof PyFunction;
                     if (functionNearby || classNearby) {
                         if (PyUtil.isTopLevel(element)) {
-                            if (reportedBlanks <= pySettings.BLANK_LINES_AROUND_TOP_LEVEL_CLASSES_FUNCTIONS) {
+                            if (reportedBlanks <= pySettings.get(PyCodeStyle.BLANK_LINES_AROUND_TOP_LEVEL_CLASSES_FUNCTIONS)) {
                                 return true;
                             }
                         }
@@ -421,9 +422,9 @@ public final class Pep8ExternalAnnotator extends ExternalAnnotator<Pep8ExternalA
             // E251 unexpected spaces around keyword / parameter equals
             // Note that E222 (multiple spaces after operator) is not suppressed, though.
             if (problem.myCode.equals("E251") &&
-                (element.getParent() instanceof PyParameter && pySettings.SPACE_AROUND_EQ_IN_NAMED_PARAMETER ||
-                    element.getParent() instanceof PyKeywordArgument && pySettings.SPACE_AROUND_EQ_IN_KEYWORD_ARGUMENT ||
-                    element.getParent() instanceof PyKeywordPattern && pySettings.SPACE_AROUND_EQ_IN_KEYWORD_ARGUMENT)) {
+                (element.getParent() instanceof PyParameter && pySettings.get(PyCodeStyle.SPACE_AROUND_EQ_IN_NAMED_PARAMETER) ||
+                    element.getParent() instanceof PyKeywordArgument && pySettings.get(PyCodeStyle.SPACE_AROUND_EQ_IN_KEYWORD_ARGUMENT) ||
+                    element.getParent() instanceof PyKeywordPattern && pySettings.get(PyCodeStyle.SPACE_AROUND_EQ_IN_KEYWORD_ARGUMENT))) {
                 return true;
             }
         }

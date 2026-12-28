@@ -79,5 +79,4 @@ module consulo.python.language.api {
 
   opens com.jetbrains.python.codeInsight to consulo.util.xml.serializer;
   opens com.jetbrains.python.documentation to consulo.util.xml.serializer;
-  opens com.jetbrains.python.formatter to consulo.util.xml.serializer;
 }

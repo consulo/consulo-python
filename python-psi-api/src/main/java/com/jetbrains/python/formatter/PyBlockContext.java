@@ -6,17 +6,18 @@ import consulo.language.codeStyle.CodeStyleSettings;
 import consulo.language.codeStyle.CommonCodeStyleSettings;
 import consulo.language.codeStyle.FormattingMode;
 import consulo.language.codeStyle.SpacingBuilder;
+import consulo.language.codeStyle.property.CodeStyleValues;
 
 
 public class PyBlockContext {
   private final CommonCodeStyleSettings mySettings;
-  private final PyCodeStyleSettings myPySettings;
+  private final CodeStyleValues myPySettings;
   private final SpacingBuilder mySpacingBuilder;
   private final FormattingMode myMode;
 
   public PyBlockContext(CodeStyleSettings settings, SpacingBuilder builder, FormattingMode mode) {
     mySettings = settings.getCommonSettings(PythonLanguage.getInstance());
-    myPySettings = settings.getCustomSettings(PyCodeStyleSettings.class);
+    myPySettings = PyCodeStyle.of(settings);
     mySpacingBuilder = builder;
     myMode = mode;
   }
@@ -25,7 +26,7 @@ public class PyBlockContext {
     return mySettings;
   }
 
-  public PyCodeStyleSettings getPySettings() {
+  public CodeStyleValues getPySettings() {
     return myPySettings;
   }
 

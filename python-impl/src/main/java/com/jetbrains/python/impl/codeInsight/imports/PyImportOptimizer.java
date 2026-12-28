@@ -3,7 +3,7 @@ package com.jetbrains.python.impl.codeInsight.imports;
 
 import com.google.common.collect.Ordering;
 import com.jetbrains.python.PythonLanguage;
-import com.jetbrains.python.formatter.PyCodeStyleSettings;
+import com.jetbrains.python.formatter.PyCodeStyle;
 import com.jetbrains.python.impl.codeInsight.imports.AddImportHelper.ImportPriority;
 import com.jetbrains.python.impl.inspections.PyUnusedImportsInspection;
 import com.jetbrains.python.impl.psi.PyUtil;
@@ -19,8 +19,8 @@ import com.jetbrains.python.psi.impl.PyPsiUtils;
 import com.jetbrains.python.psi.types.TypeEvalContext;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.language.Language;
-import consulo.language.codeStyle.CodeStyle;
 import consulo.language.codeStyle.CodeStyleManager;
+import consulo.language.codeStyle.property.CodeStyleValues;
 import consulo.language.editor.refactoring.ImportOptimizer;
 import consulo.language.psi.FileContextUtil;
 import consulo.language.psi.PsiComment;
@@ -117,7 +117,7 @@ public final class PyImportOptimizer implements ImportOptimizer {
 
     private static final class ImportSorter {
         private final PyFile myFile;
-        private final PyCodeStyleSettings myPySettings;
+        private final CodeStyleValues myPySettings;
         private final List<PyImportStatementBase> myImportBlock;
         private final Map<ImportPriority, List<PyImportStatementBase>> myGroups;
 
@@ -134,7 +134,7 @@ public final class PyImportOptimizer implements ImportOptimizer {
 
         private ImportSorter(PyFile file) {
             myFile = file;
-            myPySettings = CodeStyle.getCustomSettings(myFile, PyCodeStyleSettings.class);
+            myPySettings = PyCodeStyle.of(myFile);
             myImportBlock = myFile.getImportBlock();
             myGroups = new EnumMap<>(ImportPriority.class);
             for (ImportPriority priority : ImportPriority.values()) {
@@ -246,8 +246,10 @@ public final class PyImportOptimizer implements ImportOptimizer {
             boolean forceParentheses = sameSourceImports.size() == 1 && fromImport.getLeftParen() != null;
 
             // Join multiple "from" imports with the same source, like "from module import foo; from module import bar as b"
-            final boolean shouldJoinImports = myPySettings.OPTIMIZE_IMPORTS_JOIN_FROM_IMPORTS_WITH_SAME_SOURCE && sameSourceImports.size() > 1;
-            final boolean shouldSplitImport = myPySettings.OPTIMIZE_IMPORTS_ALWAYS_SPLIT_FROM_IMPORTS && importedFromNames.length > 1;
+            final boolean shouldJoinImports =
+                myPySettings.get(PyCodeStyle.OPTIMIZE_IMPORTS_JOIN_FROM_IMPORTS_WITH_SAME_SOURCE) && sameSourceImports.size() > 1;
+            final boolean shouldSplitImport =
+                myPySettings.get(PyCodeStyle.OPTIMIZE_IMPORTS_ALWAYS_SPLIT_FROM_IMPORTS) && importedFromNames.length > 1;
 
             if (shouldJoinImports) {
                 for (PyFromImportStatement sameSourceImport : sameSourceImports) {
@@ -256,7 +258,7 @@ public final class PyImportOptimizer implements ImportOptimizer {
                 // Remember that we have checked imports with this source already
                 myOldFromImportBySources.remove(key);
             }
-            else if (!shouldSplitImport && myPySettings.OPTIMIZE_IMPORTS_SORT_NAMES_IN_FROM_IMPORTS) {
+            else if (!shouldSplitImport && myPySettings.get(PyCodeStyle.OPTIMIZE_IMPORTS_SORT_NAMES_IN_FROM_IMPORTS)) {
                 if (!Ordering.from(fromNamesComparator).isOrdered(Arrays.asList(importedFromNames))) {
                     ContainerUtil.addAll(newFromImportNames, importedFromNames);
                 }
@@ -264,7 +266,7 @@ public final class PyImportOptimizer implements ImportOptimizer {
 
             final boolean shouldGenerateNewFromImport = !newFromImportNames.isEmpty();
             if (shouldGenerateNewFromImport) {
-                if (myPySettings.OPTIMIZE_IMPORTS_SORT_NAMES_IN_FROM_IMPORTS) {
+                if (myPySettings.get(PyCodeStyle.OPTIMIZE_IMPORTS_SORT_NAMES_IN_FROM_IMPORTS)) {
                     newFromImportNames.sort(fromNamesComparator);
                 }
                 String importedNames = StringUtil.join(newFromImportNames, ImportSorter::getNormalizedImportElementText, ", ");
@@ -313,7 +315,7 @@ public final class PyImportOptimizer implements ImportOptimizer {
                                                                                           PyImportStatementBase oldImport,
                                                                                           Collection<? extends PyImportStatementBase> newImports) {
             final PyImportStatementBase topmostImport;
-            if (myPySettings.OPTIMIZE_IMPORTS_SORT_IMPORTS) {
+            if (myPySettings.get(PyCodeStyle.OPTIMIZE_IMPORTS_SORT_IMPORTS)) {
                 topmostImport = Collections.min(newImports, AddImportHelper.getSameGroupImportsComparator(myFile));
             }
             else {
@@ -356,7 +358,7 @@ public final class PyImportOptimizer implements ImportOptimizer {
         }
 
         private boolean groupsNotSorted() {
-            if (!myPySettings.OPTIMIZE_IMPORTS_SORT_IMPORTS) {
+            if (!myPySettings.get(PyCodeStyle.OPTIMIZE_IMPORTS_SORT_IMPORTS)) {
                 return false;
             }
             final Ordering<PyImportStatementBase> importOrdering =
@@ -369,7 +371,7 @@ public final class PyImportOptimizer implements ImportOptimizer {
         }
 
         private void applyResults() {
-            if (myPySettings.OPTIMIZE_IMPORTS_SORT_IMPORTS) {
+            if (myPySettings.get(PyCodeStyle.OPTIMIZE_IMPORTS_SORT_IMPORTS)) {
                 for (ImportPriority priority : myGroups.keySet()) {
                     final List<PyImportStatementBase> imports = myGroups.get(priority);
                     imports.sort(AddImportHelper.getSameGroupImportsComparator(myFile));

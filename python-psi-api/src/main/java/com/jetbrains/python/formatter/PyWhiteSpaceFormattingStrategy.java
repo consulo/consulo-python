@@ -54,8 +54,7 @@ public class PyWhiteSpaceFormattingStrategy extends StaticSymbolWhiteSpaceDefini
   }
 
   private static String addBackslashPrefix(CharSequence whiteSpace, CodeStyleSettings settings) {
-    PyCodeStyleSettings pySettings = settings.getCustomSettings(PyCodeStyleSettings.class);
-    return (pySettings.SPACE_BEFORE_BACKSLASH ? " \\" : "\\") + whiteSpace.toString();
+    return (PyCodeStyle.of(settings).get(PyCodeStyle.SPACE_BEFORE_BACKSLASH) ? " \\" : "\\") + whiteSpace.toString();
   }
 
   /**
@@ -100,7 +99,7 @@ public class PyWhiteSpaceFormattingStrategy extends StaticSymbolWhiteSpaceDefini
       return whiteSpaceText;
     }
 
-    PyCodeStyleSettings settings = codeStyleSettings.getCustomSettings(PyCodeStyleSettings.class);
+    boolean spaceBeforeBackslash = PyCodeStyle.of(codeStyleSettings).get(PyCodeStyle.SPACE_BEFORE_BACKSLASH);
     StringBuilder result = new StringBuilder();
     int line = 0;
     for (int i = 0; i < whiteSpaceText.length(); i++) {
@@ -110,7 +109,7 @@ public class PyWhiteSpaceFormattingStrategy extends StaticSymbolWhiteSpaceDefini
         continue;
       }
       if (!newBackSlashes.containsKey(line++)) {
-        if ((i == 0 || whiteSpaceText.charAt(i - 1) != ' ') && settings.SPACE_BEFORE_BACKSLASH) {
+        if ((i == 0 || whiteSpaceText.charAt(i - 1) != ' ') && spaceBeforeBackslash) {
           result.append(' ');
         }
         result.append('\\');

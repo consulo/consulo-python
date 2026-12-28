@@ -1,7 +1,7 @@
 // Copyright 2000-2019 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file.
 package com.jetbrains.python;
 
-import com.jetbrains.python.formatter.PyCodeStyleSettings;
+import com.jetbrains.python.formatter.PyCodeStyle;
 import consulo.annotation.component.ServiceImpl;
 import consulo.fileEditor.util.FileContentUtil;
 import consulo.language.codeStyle.CodeStyle;
@@ -16,7 +16,7 @@ import java.util.Collections;
 public final class PythonCodeStyleServiceImpl extends PythonCodeStyleService {
   @Override
   public boolean isSpaceAroundEqInKeywordArgument(PsiFile file) {
-    return CodeStyle.getCustomSettings(file, PyCodeStyleSettings.class).SPACE_AROUND_EQ_IN_KEYWORD_ARGUMENT;
+    return PyCodeStyle.of(file).get(PyCodeStyle.SPACE_AROUND_EQ_IN_KEYWORD_ARGUMENT);
   }
 
   @Override
@@ -36,27 +36,27 @@ public final class PythonCodeStyleServiceImpl extends PythonCodeStyleService {
 
   @Override
   public boolean isOptimizeImportsSortedByTypeFirst(PsiFile file) {
-    return CodeStyle.getCustomSettings(file, PyCodeStyleSettings.class).OPTIMIZE_IMPORTS_SORT_BY_TYPE_FIRST;
+    return PyCodeStyle.of(file).get(PyCodeStyle.OPTIMIZE_IMPORTS_SORT_BY_TYPE_FIRST);
   }
 
   @Override
   public boolean isOptimizeImportsAlwaysSplitFromImports(PsiFile file) {
-    return CodeStyle.getCustomSettings(file, PyCodeStyleSettings.class).OPTIMIZE_IMPORTS_ALWAYS_SPLIT_FROM_IMPORTS;
+    return PyCodeStyle.of(file).get(PyCodeStyle.OPTIMIZE_IMPORTS_ALWAYS_SPLIT_FROM_IMPORTS);
   }
 
   @Override
   public boolean isOptimizeImportsCaseSensitiveOrder(PsiFile file) {
-    return CodeStyle.getCustomSettings(file, PyCodeStyleSettings.class).OPTIMIZE_IMPORTS_CASE_INSENSITIVE_ORDER;
+    return PyCodeStyle.of(file).get(PyCodeStyle.OPTIMIZE_IMPORTS_CASE_INSENSITIVE_ORDER);
   }
 
   @Override
   public boolean isOptimizeImportsSortNamesInFromImports(PsiFile file) {
-    return CodeStyle.getCustomSettings(file, PyCodeStyleSettings.class).OPTIMIZE_IMPORTS_SORT_NAMES_IN_FROM_IMPORTS;
+    return PyCodeStyle.of(file).get(PyCodeStyle.OPTIMIZE_IMPORTS_SORT_NAMES_IN_FROM_IMPORTS);
   }
 
   @Override
   public boolean isOptimizeImportsSortImports(PsiFile file) {
-    return CodeStyle.getCustomSettings(file, PyCodeStyleSettings.class).OPTIMIZE_IMPORTS_SORT_IMPORTS;
+    return PyCodeStyle.of(file).get(PyCodeStyle.OPTIMIZE_IMPORTS_SORT_IMPORTS);
   }
 
   @Override
@@ -66,6 +66,6 @@ public final class PythonCodeStyleServiceImpl extends PythonCodeStyleService {
 
   @Override
   public void setSpaceAroundEqInKeywordArgument(Project project, boolean enabled) {
-    CodeStyle.getSettings(project).getCustomSettings(PyCodeStyleSettings.class).SPACE_AROUND_EQ_IN_KEYWORD_ARGUMENT = enabled;
+    PyCodeStyle.of(CodeStyle.getSettings(project)).set(PyCodeStyle.SPACE_AROUND_EQ_IN_KEYWORD_ARGUMENT, enabled);
   }
 }

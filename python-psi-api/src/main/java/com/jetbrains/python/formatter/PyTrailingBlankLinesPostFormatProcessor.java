@@ -6,7 +6,6 @@ import com.jetbrains.python.ast.impl.PyUtilCore;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.PersistentEditorSettings;
 import consulo.document.util.TextRange;
-import consulo.language.codeStyle.CodeStyle;
 import consulo.language.codeStyle.CodeStyleSettings;
 import consulo.language.codeStyle.PostFormatProcessor;
 import consulo.language.inject.InjectedLanguageManager;
@@ -17,7 +16,7 @@ import consulo.language.psi.PsiFile;
  * Handles extra blank lines at the end of the file if corresponding whitespace elements belong to formatted range/element.
  * These trailing whitespaces are replaced by line feeds if either:
  * <ul>
- * <li>Option {@link PyCodeStyleSettings#BLANK_LINE_AT_FILE_END} is enabled.</li>
+ * <li>Option {@link PyCodeStyle#BLANK_LINE_AT_FILE_END} is enabled.</li>
  * <li>Setting {@link PersistentEditorSettings#isEnsureNewLineAtEOF()} is enabled. Otherwise extra new line added on the next
  * "Save" action will be removed after reformatting.</li>
  * </ul>
@@ -76,8 +75,8 @@ public final class PyTrailingBlankLinesPostFormatProcessor implements PostFormat
   }
 
   private static TextRange replaceOrDeleteTrailingWhitespaces(final PsiFile pyFile, final TextRange whitespaceRange) {
-    final PyCodeStyleSettings customSettings = CodeStyle.getCustomSettings(pyFile, PyCodeStyleSettings.class);
-    final boolean addLineFeed = customSettings.BLANK_LINE_AT_FILE_END || PersistentEditorSettings.getInstance().isEnsureNewLineAtEOF();
+    final boolean addLineFeed =
+      PyCodeStyle.of(pyFile).get(PyCodeStyle.BLANK_LINE_AT_FILE_END) || PersistentEditorSettings.getInstance().isEnsureNewLineAtEOF();
 
     final String realWhitespace = whitespaceRange.substring(pyFile.getText());
     final String desiredWhitespace = addLineFeed ? "\n" : "";

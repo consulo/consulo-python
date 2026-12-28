@@ -17,6 +17,7 @@ import consulo.language.codeStyle.FormattingModelBuilder;
 import consulo.language.codeStyle.FormattingModelProvider;
 import consulo.language.codeStyle.Indent;
 import consulo.language.codeStyle.SpacingBuilder;
+import consulo.language.codeStyle.property.CodeStyleValues;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 
@@ -142,7 +143,8 @@ public class PythonFormattingModelBuilder implements FormattingModelBuilder, Cus
   }
 
   protected SpacingBuilder createSpacingBuilder(CodeStyleSettings settings) {
-    final PyCodeStyleSettings pySettings = settings.getCustomSettings(PyCodeStyleSettings.class);
+    final CodeStyleValues pySettings = PyCodeStyle.of(settings);
+    final boolean spaceWithinBraces = pySettings.get(PyCodeStyle.SPACE_WITHIN_BRACES);
 
     final CommonCodeStyleSettings commonSettings = settings.getCommonSettings(PythonLanguage.getInstance());
     final SpacingBuilder builder = new SpacingBuilder(commonSettings)
@@ -159,7 +161,7 @@ public class PythonFormattingModelBuilder implements FormattingModelBuilder, Cus
       .spacing(0, Integer.MAX_VALUE, 1, false, commonSettings.KEEP_BLANK_LINES_IN_CODE)
 
       .between(COLON, STATEMENT_LIST).spacing(1, Integer.MAX_VALUE, 0, true, 0)
-      .afterInside(COLON, EXPRESSIONS_WITH_COLON).spaceIf(pySettings.SPACE_AFTER_PY_COLON)
+      .afterInside(COLON, EXPRESSIONS_WITH_COLON).spaceIf(pySettings.get(PyCodeStyle.SPACE_AFTER_PY_COLON))
 
       .afterInside(GT, ANNOTATION).spaces(1)
       .betweenInside(MINUS, GT, ANNOTATION).none()
@@ -172,35 +174,38 @@ public class PythonFormattingModelBuilder implements FormattingModelBuilder, Cus
 
       .between(allButLambda(), PARAMETER_LIST).spaceIf(commonSettings.SPACE_BEFORE_METHOD_PARENTHESES)
 
-      .betweenInside(COMMA, RBRACE, DICT_LITERAL_EXPRESSION).spaceIf(pySettings.SPACE_WITHIN_BRACES || commonSettings.SPACE_AFTER_COMMA,
-                                                                     pySettings.DICT_NEW_LINE_BEFORE_RIGHT_BRACE)
-      .afterInside(LBRACE, DICT_LITERAL_EXPRESSION).spaceIf(pySettings.SPACE_WITHIN_BRACES, pySettings.DICT_NEW_LINE_AFTER_LEFT_BRACE)
-      .beforeInside(RBRACE, DICT_LITERAL_EXPRESSION).spaceIf(pySettings.SPACE_WITHIN_BRACES, pySettings.DICT_NEW_LINE_BEFORE_RIGHT_BRACE)
+      .betweenInside(COMMA, RBRACE, DICT_LITERAL_EXPRESSION).spaceIf(spaceWithinBraces || commonSettings.SPACE_AFTER_COMMA,
+                                                                     pySettings.get(PyCodeStyle.DICT_NEW_LINE_BEFORE_RIGHT_BRACE))
+      .afterInside(LBRACE, DICT_LITERAL_EXPRESSION).spaceIf(spaceWithinBraces, pySettings.get(PyCodeStyle.DICT_NEW_LINE_AFTER_LEFT_BRACE))
+      .beforeInside(RBRACE, DICT_LITERAL_EXPRESSION).spaceIf(spaceWithinBraces,
+                                                               pySettings.get(PyCodeStyle.DICT_NEW_LINE_BEFORE_RIGHT_BRACE))
 
       .betweenInside(COMMA, RBRACKET, LIST_LITERAL_EXPRESSION)
-      .spaceIf(commonSettings.SPACE_WITHIN_BRACKETS || commonSettings.SPACE_AFTER_COMMA, pySettings.LIST_NEW_LINE_BEFORE_RIGHT_BRACKET)
+      .spaceIf(commonSettings.SPACE_WITHIN_BRACKETS || commonSettings.SPACE_AFTER_COMMA,
+               pySettings.get(PyCodeStyle.LIST_NEW_LINE_BEFORE_RIGHT_BRACKET))
       .beforeInside(RBRACKET, LIST_LITERAL_EXPRESSION)
-      .spaceIf(commonSettings.SPACE_WITHIN_BRACKETS, pySettings.LIST_NEW_LINE_BEFORE_RIGHT_BRACKET)
+      .spaceIf(commonSettings.SPACE_WITHIN_BRACKETS, pySettings.get(PyCodeStyle.LIST_NEW_LINE_BEFORE_RIGHT_BRACKET))
       .afterInside(LBRACKET, LIST_LITERAL_EXPRESSION)
-      .spaceIf(commonSettings.SPACE_WITHIN_BRACKETS, pySettings.LIST_NEW_LINE_AFTER_LEFT_BRACKET)
+      .spaceIf(commonSettings.SPACE_WITHIN_BRACKETS, pySettings.get(PyCodeStyle.LIST_NEW_LINE_AFTER_LEFT_BRACKET))
 
       .betweenInside(COMMA, RBRACE, SET_LITERAL_EXPRESSION)
-      .spaceIf(pySettings.SPACE_WITHIN_BRACES || commonSettings.SPACE_AFTER_COMMA, pySettings.SET_NEW_LINE_BEFORE_RIGHT_BRACE)
+      .spaceIf(spaceWithinBraces || commonSettings.SPACE_AFTER_COMMA, pySettings.get(PyCodeStyle.SET_NEW_LINE_BEFORE_RIGHT_BRACE))
       .beforeInside(RBRACE, SET_LITERAL_EXPRESSION)
-      .spaceIf(pySettings.SPACE_WITHIN_BRACES, pySettings.SET_NEW_LINE_BEFORE_RIGHT_BRACE)
+      .spaceIf(spaceWithinBraces, pySettings.get(PyCodeStyle.SET_NEW_LINE_BEFORE_RIGHT_BRACE))
       .afterInside(LBRACE, SET_LITERAL_EXPRESSION)
-      .spaceIf(pySettings.SPACE_WITHIN_BRACES, pySettings.SET_NEW_LINE_AFTER_LEFT_BRACE)
+      .spaceIf(spaceWithinBraces, pySettings.get(PyCodeStyle.SET_NEW_LINE_AFTER_LEFT_BRACE))
 
 
       .betweenInside(COMMA, RPAR, PARENTHESIZED_EXPRESSION)
-      .spaceIf(commonSettings.SPACE_WITHIN_PARENTHESES || commonSettings.SPACE_AFTER_COMMA, pySettings.SET_NEW_LINE_BEFORE_RIGHT_BRACE)
+      .spaceIf(commonSettings.SPACE_WITHIN_PARENTHESES || commonSettings.SPACE_AFTER_COMMA,
+               pySettings.get(PyCodeStyle.TUPLE_NEW_LINE_BEFORE_RIGHT_PARENTHESIS))
       .betweenInside(LPAR, TUPLE_EXPRESSION, PARENTHESIZED_EXPRESSION)
-      .spaceIf(commonSettings.SPACE_WITHIN_PARENTHESES, pySettings.TUPLE_NEW_LINE_AFTER_LEFT_PARENTHESIS)
+      .spaceIf(commonSettings.SPACE_WITHIN_PARENTHESES, pySettings.get(PyCodeStyle.TUPLE_NEW_LINE_AFTER_LEFT_PARENTHESIS))
       .betweenInside(TUPLE_EXPRESSION, RPAR, PARENTHESIZED_EXPRESSION)
-      .spaceIf(commonSettings.SPACE_WITHIN_PARENTHESES, pySettings.TUPLE_NEW_LINE_BEFORE_RIGHT_PARENTHESIS)
+      .spaceIf(commonSettings.SPACE_WITHIN_PARENTHESES, pySettings.get(PyCodeStyle.TUPLE_NEW_LINE_BEFORE_RIGHT_PARENTHESIS))
 
-      .between(COMMA, RBRACE).spaceIf(pySettings.SPACE_WITHIN_BRACES || commonSettings.SPACE_AFTER_COMMA)
-      .withinPair(LBRACE, RBRACE).spaceIf(pySettings.SPACE_WITHIN_BRACES)
+      .between(COMMA, RBRACE).spaceIf(spaceWithinBraces || commonSettings.SPACE_AFTER_COMMA)
+      .withinPair(LBRACE, RBRACE).spaceIf(spaceWithinBraces)
 
       .between(COMMA, RBRACKET).spaceIf(commonSettings.SPACE_WITHIN_BRACKETS || commonSettings.SPACE_AFTER_COMMA)
       .withinPair(LBRACKET, RBRACKET).spaceIf(commonSettings.SPACE_WITHIN_BRACKETS)
@@ -209,15 +214,15 @@ public class PythonFormattingModelBuilder implements FormattingModelBuilder, Cus
 
       .withinPair(FSTRING_FRAGMENT_START, FSTRING_FRAGMENT_END).spaces(0)
 
-      .before(COLON).spaceIf(pySettings.SPACE_BEFORE_PY_COLON);
+      .before(COLON).spaceIf(pySettings.get(PyCodeStyle.SPACE_BEFORE_PY_COLON));
 
     // Rules are matched in the order they are registered, so these have to stay between the two rules above and below.
     withoutBlankLines(builder.afterInside(LPAR, FROM_IMPORT_STATEMENT), 0,
-                      pySettings.FROM_IMPORT_NEW_LINE_AFTER_LEFT_PARENTHESIS, commonSettings);
+                      pySettings.get(PyCodeStyle.FROM_IMPORT_NEW_LINE_AFTER_LEFT_PARENTHESIS), commonSettings);
     withoutBlankLines(builder.betweenInside(COMMA, RPAR, FROM_IMPORT_STATEMENT), commonSettings.SPACE_AFTER_COMMA ? 1 : 0,
-                      pySettings.FROM_IMPORT_NEW_LINE_BEFORE_RIGHT_PARENTHESIS, commonSettings);
+                      pySettings.get(PyCodeStyle.FROM_IMPORT_NEW_LINE_BEFORE_RIGHT_PARENTHESIS), commonSettings);
     withoutBlankLines(builder.beforeInside(RPAR, FROM_IMPORT_STATEMENT), 0,
-                      pySettings.FROM_IMPORT_NEW_LINE_BEFORE_RIGHT_PARENTHESIS, commonSettings);
+                      pySettings.get(PyCodeStyle.FROM_IMPORT_NEW_LINE_BEFORE_RIGHT_PARENTHESIS), commonSettings);
 
     return builder
       .after(COMMA).spaceIf(commonSettings.SPACE_AFTER_COMMA)
@@ -245,7 +250,7 @@ public class PythonFormattingModelBuilder implements FormattingModelBuilder, Cus
       
       .withinPairInside(LPAR, RPAR, GENERATOR_EXPRESSION).spaces(0)
       .withinPairInside(LPAR, RPAR, PARENTHESIZED_EXPRESSION).spaces(0)
-      .before(LBRACKET).spaceIf(pySettings.SPACE_BEFORE_LBRACKET)
+      .before(LBRACKET).spaceIf(pySettings.get(PyCodeStyle.SPACE_BEFORE_LBRACKET))
 
       .before(ARGUMENT_LIST).spaceIf(commonSettings.SPACE_BEFORE_METHOD_CALL_PARENTHESES)
       .before(PATTERN_ARGUMENT_LIST).spaceIf(commonSettings.SPACE_BEFORE_METHOD_CALL_PARENTHESES)
@@ -255,9 +260,9 @@ public class PythonFormattingModelBuilder implements FormattingModelBuilder, Cus
 
       .aroundInside(EQ, ASSIGNMENT_STATEMENT).spaceIf(commonSettings.SPACE_AROUND_ASSIGNMENT_OPERATORS)
       .aroundInside(EQ, TYPE_ALIAS_STATEMENT).spaceIf(commonSettings.SPACE_AROUND_ASSIGNMENT_OPERATORS)
-      .aroundInside(EQ, NAMED_PARAMETER).spaceIf(pySettings.SPACE_AROUND_EQ_IN_NAMED_PARAMETER)
-      .aroundInside(EQ, KEYWORD_ARGUMENT_EXPRESSION).spaceIf(pySettings.SPACE_AROUND_EQ_IN_KEYWORD_ARGUMENT)
-      .aroundInside(EQ, KEYWORD_PATTERN).spaceIf(pySettings.SPACE_AROUND_EQ_IN_KEYWORD_ARGUMENT)
+      .aroundInside(EQ, NAMED_PARAMETER).spaceIf(pySettings.get(PyCodeStyle.SPACE_AROUND_EQ_IN_NAMED_PARAMETER))
+      .aroundInside(EQ, KEYWORD_ARGUMENT_EXPRESSION).spaceIf(pySettings.get(PyCodeStyle.SPACE_AROUND_EQ_IN_KEYWORD_ARGUMENT))
+      .aroundInside(EQ, KEYWORD_PATTERN).spaceIf(pySettings.get(PyCodeStyle.SPACE_AROUND_EQ_IN_KEYWORD_ARGUMENT))
       .around(COLONEQ).spaceIf(commonSettings.SPACE_AROUND_ASSIGNMENT_OPERATORS)
       .around(AUG_ASSIGN_OPERATIONS).spaceIf(commonSettings.SPACE_AROUND_ASSIGNMENT_OPERATORS)
       .aroundInside(ADDITIVE_OPERATIONS, BINARY_EXPRESSION).spaceIf(commonSettings.SPACE_AROUND_ADDITIVE_OPERATORS)
@@ -267,7 +272,7 @@ public class PythonFormattingModelBuilder implements FormattingModelBuilder, Cus
       .between(EXCEPT_KEYWORD, MULT).none()
       .between(PERC, TokenSet.create(PERC, IDENTIFIER, EXPRESSION_STATEMENT)).none()
       .around(MULTIPLICATIVE_OPERATIONS).spaceIf(commonSettings.SPACE_AROUND_MULTIPLICATIVE_OPERATORS)
-      .around(EXP).spaceIf(pySettings.SPACE_AROUND_POWER_OPERATOR)
+      .around(EXP).spaceIf(pySettings.get(PyCodeStyle.SPACE_AROUND_POWER_OPERATOR))
       .around(SHIFT_OPERATIONS).spaceIf(commonSettings.SPACE_AROUND_SHIFT_OPERATORS)
       .around(BITWISE_OPERATIONS).spaceIf(commonSettings.SPACE_AROUND_BITWISE_OPERATORS)
       .around(EQUALITY_OPERATIONS).spaceIf(commonSettings.SPACE_AROUND_EQUALITY_OPERATORS)

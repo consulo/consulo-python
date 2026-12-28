@@ -10,7 +10,6 @@ import consulo.annotation.component.ExtensionImpl;
 import consulo.document.Document;
 import consulo.document.util.TextRange;
 import consulo.language.ast.ASTNode;
-import consulo.language.codeStyle.CodeStyle;
 import consulo.language.codeStyle.PreFormatProcessor;
 import consulo.language.psi.PsiComment;
 import consulo.language.psi.PsiDocumentManager;
@@ -43,18 +42,18 @@ public final class PyPreFormatProcessor implements PreFormatProcessor {
 
   public static class PyCommentFormatter extends PyAstRecursiveElementVisitor {
     private final Project myProject;
-    private final PyCodeStyleSettings myPyCodeStyleSettings;
+    private final boolean mySpaceAfterNumberSign;
     private final List<Couple<PsiComment>> myCommentReplacements = new ArrayList<>();
     private TextRange myRange;
     private int myDelta = 0;
 
     public PyCommentFormatter(PsiFile file) {
       myProject = file.getProject();
-      myPyCodeStyleSettings = CodeStyle.getCustomSettings(file, PyCodeStyleSettings.class);
+      mySpaceAfterNumberSign = PyCodeStyle.of(file).get(PyCodeStyle.SPACE_AFTER_NUMBER_SIGN);
     }
 
     public TextRange process(PsiElement element, TextRange range) {
-      if (!myPyCodeStyleSettings.SPACE_AFTER_NUMBER_SIGN) {
+      if (!mySpaceAfterNumberSign) {
         return range;
       }
       myRange = range;

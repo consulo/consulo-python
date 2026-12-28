@@ -61,6 +61,7 @@ import consulo.language.codeStyle.Indent;
 import consulo.language.codeStyle.Spacing;
 import consulo.language.codeStyle.Wrap;
 import consulo.language.codeStyle.WrapType;
+import consulo.language.codeStyle.property.CodeStyleValues;
 import consulo.language.impl.ast.LeafElement;
 import consulo.language.impl.ast.TreeUtil;
 import consulo.language.psi.PsiComment;
@@ -81,9 +82,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-
-import static com.jetbrains.python.formatter.PyCodeStyleSettings.DICT_ALIGNMENT_ON_COLON;
-import static com.jetbrains.python.formatter.PyCodeStyleSettings.DICT_ALIGNMENT_ON_VALUE;
 
 
 public class PyBlock implements ASTBlock {
@@ -173,23 +171,25 @@ public class PyBlock implements ASTBlock {
     myEmptySequence = isEmptySequence(node);
 
     final CommonCodeStyleSettings settings = myContext.getSettings();
-    final PyCodeStyleSettings pySettings = myContext.getPySettings();
+    final CodeStyleValues pySettings = myContext.getPySettings();
     if (node.getElementType() == PyElementTypes.DICT_LITERAL_EXPRESSION) {
       myDictAlignment = Alignment.createAlignment(true);
-      myDictWrapping = Wrap.createWrap(pySettings.DICT_WRAPPING, true);
+      myDictWrapping = Wrap.createWrap(pySettings.get(PyCodeStyle.DICT_WRAPPING), true);
     }
     else if (node.getElementType() == PyElementTypes.LIST_LITERAL_EXPRESSION) {
-      myListWrapping = Wrap.createWrap(pySettings.LIST_WRAPPING, pySettings.LIST_NEW_LINE_AFTER_LEFT_BRACKET);
+      myListWrapping = Wrap.createWrap(pySettings.get(PyCodeStyle.LIST_WRAPPING),
+                                       pySettings.get(PyCodeStyle.LIST_NEW_LINE_AFTER_LEFT_BRACKET));
     }
     else if (node.getElementType() == PyElementTypes.SET_LITERAL_EXPRESSION) {
-      mySetWrapping = Wrap.createWrap(pySettings.SET_WRAPPING, pySettings.SET_NEW_LINE_AFTER_LEFT_BRACE);
+      mySetWrapping = Wrap.createWrap(pySettings.get(PyCodeStyle.SET_WRAPPING), pySettings.get(PyCodeStyle.SET_NEW_LINE_AFTER_LEFT_BRACE));
     }
     else if (node.getElementType() == PyElementTypes.TUPLE_EXPRESSION &&
              node.getTreeParent().getElementType() == PyElementTypes.PARENTHESIZED_EXPRESSION) {
-      myTupleWrapping = Wrap.createWrap(pySettings.TUPLE_WRAPPING, pySettings.TUPLE_NEW_LINE_AFTER_LEFT_PARENTHESIS);
+      myTupleWrapping = Wrap.createWrap(pySettings.get(PyCodeStyle.TUPLE_WRAPPING),
+                                        pySettings.get(PyCodeStyle.TUPLE_NEW_LINE_AFTER_LEFT_PARENTHESIS));
     }
     else if (node.getElementType() == PyElementTypes.FROM_IMPORT_STATEMENT) {
-      myFromImportWrapping = Wrap.createWrap(pySettings.FROM_IMPORT_WRAPPING, false);
+      myFromImportWrapping = Wrap.createWrap(pySettings.get(PyCodeStyle.FROM_IMPORT_WRAPPING), false);
     }
     else if (node.getElementType() == PyElementTypes.PARAMETER_LIST) {
       myParameterListWrapping = Wrap.createWrap(settings.METHOD_PARAMETERS_WRAP, settings.METHOD_PARAMETERS_LPAREN_ON_NEXT_LINE);
@@ -281,7 +281,7 @@ public class PyBlock implements ASTBlock {
     Indent childIndent = Indent.getNoneIndent();
     Alignment childAlignment = null;
 
-    final PyCodeStyleSettings settings = myContext.getPySettings();
+    final CodeStyleValues settings = myContext.getPySettings();
 
     if (childType == PyElementTypes.STATEMENT_LIST) {
       if (hasLineBreaksBeforeInSameParent(child, 1) || needLineBreakInStatement()) {
@@ -356,7 +356,7 @@ public class PyBlock implements ASTBlock {
       childAlignment = getAlignmentForChildren();
     }
     else if (parentType == PyElementTypes.SEQUENCE_PATTERN || parentType == PyElementTypes.MAPPING_PATTERN) {
-      if (PyTokenTypes.CLOSE_BRACES.contains(childType) && !settings.HANG_CLOSING_BRACKETS ||
+      if (PyTokenTypes.CLOSE_BRACES.contains(childType) && !settings.get(PyCodeStyle.HANG_CLOSING_BRACKETS) ||
           PyTokenTypes.OPEN_BRACES.contains(childType)) {
         childIndent = Indent.getNoneIndent();
       }
@@ -366,11 +366,11 @@ public class PyBlock implements ASTBlock {
     }
     else if (ourCollectionLiteralTypes.contains(parentType) ||
              parentType == PyElementTypes.TUPLE_EXPRESSION && grandparentType == PyElementTypes.PARENTHESIZED_EXPRESSION) {
-      if ((PyTokenTypes.CLOSE_BRACES.contains(childType) && !settings.HANG_CLOSING_BRACKETS) || 
+      if ((PyTokenTypes.CLOSE_BRACES.contains(childType) && !settings.get(PyCodeStyle.HANG_CLOSING_BRACKETS)) || 
           PyTokenTypes.OPEN_BRACES.contains(childType)) {
         childIndent = Indent.getNoneIndent();
       }
-      else if (settings.USE_CONTINUATION_INDENT_FOR_COLLECTION_AND_COMPREHENSIONS) {
+      else if (settings.get(PyCodeStyle.USE_CONTINUATION_INDENT_FOR_COLLECTION_AND_COMPREHENSIONS)) {
         childIndent = Indent.getContinuationIndent();
       }
       else {
@@ -380,9 +380,9 @@ public class PyBlock implements ASTBlock {
     else if (parentType == PyElementTypes.STRING_LITERAL_EXPRESSION) {
       if (PyTokenTypes.STRING_NODES.contains(childType) || childType == PyElementTypes.FSTRING_NODE) {
         if (childType == PyTokenTypes.TRIPLE_QUOTED_STRING &&
-            myContext.getPySettings().FORMAT_INJECTED_FRAGMENTS &&
+            myContext.getPySettings().get(PyCodeStyle.FORMAT_INJECTED_FRAGMENTS) &&
             isInsideInjection(child)) {
-          return createInjectedBlock(child, myContext.getPySettings().ADD_INDENT_INSIDE_INJECTIONS
+          return createInjectedBlock(child, myContext.getPySettings().get(PyCodeStyle.ADD_INDENT_INSIDE_INJECTIONS)
                                             ? Indent.getNormalIndent()
                                             : Indent.getNoneIndent());
         }
@@ -392,7 +392,7 @@ public class PyBlock implements ASTBlock {
     else if (parentType == PyElementTypes.FROM_IMPORT_STATEMENT) {
       if (myNode.findChildByType(PyTokenTypes.LPAR) != null) {
         if (childType == PyElementTypes.IMPORT_ELEMENT) {
-          if (settings.ALIGN_MULTILINE_IMPORTS) {
+          if (settings.get(PyCodeStyle.ALIGN_MULTILINE_IMPORTS)) {
             childAlignment = getAlignmentForChildren();
           }
           else {
@@ -402,10 +402,10 @@ public class PyBlock implements ASTBlock {
         if (childType == PyTokenTypes.RPAR) {
           childIndent = Indent.getNoneIndent();
           // Don't have hanging indent and is not going to have it due to the setting about opening parenthesis
-          if (!hasHangingIndent(myNode.getPsi()) && !settings.FROM_IMPORT_NEW_LINE_AFTER_LEFT_PARENTHESIS) {
+          if (!hasHangingIndent(myNode.getPsi()) && !settings.get(PyCodeStyle.FROM_IMPORT_NEW_LINE_AFTER_LEFT_PARENTHESIS)) {
             childAlignment = getAlignmentForChildren();
           }
-          else if (settings.HANG_CLOSING_BRACKETS) {
+          else if (settings.get(PyCodeStyle.HANG_CLOSING_BRACKETS)) {
             childIndent = Indent.getNormalIndent();
           }
         }
@@ -429,8 +429,10 @@ public class PyBlock implements ASTBlock {
         childIndent = Indent.getNormalIndent();
       }
       else if (childType == PyTokenTypes.RPAR) {
-        if (settings.HANG_CLOSING_BRACKETS) {
-          childIndent = settings.USE_CONTINUATION_INDENT_FOR_COLLECTION_AND_COMPREHENSIONS ? Indent.getContinuationIndent() : Indent.getNormalIndent();
+        if (settings.get(PyCodeStyle.HANG_CLOSING_BRACKETS)) {
+          childIndent = settings.get(PyCodeStyle.USE_CONTINUATION_INDENT_FOR_COLLECTION_AND_COMPREHENSIONS)
+                        ? Indent.getContinuationIndent()
+                        : Indent.getNormalIndent();
         } else {
           childIndent = Indent.getNoneIndent();
         }
@@ -449,7 +451,7 @@ public class PyBlock implements ASTBlock {
         final boolean tupleOrGenerator = parentType == PyElementTypes.GENERATOR_EXPRESSION ||
                                          myNode.getPsi(PyAstParenthesizedExpression.class)
                                            .getContainedExpression() instanceof PyAstTupleExpression;
-        if ((childType == PyTokenTypes.RPAR && !(tupleOrGenerator && settings.HANG_CLOSING_BRACKETS)) ||
+        if ((childType == PyTokenTypes.RPAR && !(tupleOrGenerator && settings.get(PyCodeStyle.HANG_CLOSING_BRACKETS))) ||
             !hasLineBreaksBeforeInSameParent(child, 1)) {
           childIndent = Indent.getNoneIndent();
         }
@@ -458,7 +460,8 @@ public class PyBlock implements ASTBlock {
           childIndent = Indent.getNoneIndent();
         }
         else {
-          final boolean useWiderIndent = isIndentNext(child) || settings.USE_CONTINUATION_INDENT_FOR_COLLECTION_AND_COMPREHENSIONS;
+          final boolean useWiderIndent =
+            isIndentNext(child) || settings.get(PyCodeStyle.USE_CONTINUATION_INDENT_FOR_COLLECTION_AND_COMPREHENSIONS);
           childIndent = useWiderIndent ? Indent.getContinuationIndent() : Indent.getNormalIndent();
         }
       }
@@ -466,11 +469,11 @@ public class PyBlock implements ASTBlock {
     else if (parentType == PyElementTypes.ARGUMENT_LIST ||
              parentType == PyElementTypes.PATTERN_ARGUMENT_LIST ||
              parentType == PyElementTypes.PARAMETER_LIST) {
-      if (childType == PyTokenTypes.RPAR && !settings.HANG_CLOSING_BRACKETS) {
+      if (childType == PyTokenTypes.RPAR && !settings.get(PyCodeStyle.HANG_CLOSING_BRACKETS)) {
         childIndent = Indent.getNoneIndent();
       }
-      else if ((parentType == PyElementTypes.PARAMETER_LIST && settings.USE_CONTINUATION_INDENT_FOR_PARAMETERS) ||
-               (parentType == PyElementTypes.ARGUMENT_LIST && settings.USE_CONTINUATION_INDENT_FOR_ARGUMENTS) ||
+      else if ((parentType == PyElementTypes.PARAMETER_LIST && settings.get(PyCodeStyle.USE_CONTINUATION_INDENT_FOR_PARAMETERS)) ||
+               (parentType == PyElementTypes.ARGUMENT_LIST && settings.get(PyCodeStyle.USE_CONTINUATION_INDENT_FOR_ARGUMENTS)) ||
                argumentMayHaveSameIndentAsFollowingStatementList()) {
         childIndent = Indent.getContinuationIndent();
       }
@@ -515,7 +518,7 @@ public class PyBlock implements ASTBlock {
       childIndent = Indent.getNormalIndent();
     }
 
-    if (settings.DICT_ALIGNMENT == DICT_ALIGNMENT_ON_VALUE) {
+    if (settings.get(PyCodeStyle.DICT_ALIGNMENT) == PyDictAlignment.ON_VALUE) {
       // Align not the whole value but its left bracket if it starts with it
       if (isValueOfKeyValuePairOfDictLiteral(child) && !isOpeningBracket(child.getFirstChildNode())) {
         childAlignment = myParent.myDictAlignment;
@@ -524,13 +527,13 @@ public class PyBlock implements ASTBlock {
         childAlignment = myParent.myParent.myDictAlignment;
       }
     }
-    else if (myContext.getPySettings().DICT_ALIGNMENT == DICT_ALIGNMENT_ON_COLON) {
+    else if (settings.get(PyCodeStyle.DICT_ALIGNMENT) == PyDictAlignment.ON_COLON) {
       if (isChildOfKeyValuePairOfDictLiteral(child) && childType == PyTokenTypes.COLON) {
         childAlignment = myParent.myDictAlignment;
       }
     }
 
-    if (settings.ALIGN_CONSECUTIVE_ASSIGNMENTS &&
+    if (settings.get(PyCodeStyle.ALIGN_CONSECUTIVE_ASSIGNMENTS) &&
         (childType == PyTokenTypes.EQ || PyTokenTypes.AUG_ASSIGN_OPERATIONS.contains(childType)) &&
         (parentType == PyElementTypes.ASSIGNMENT_STATEMENT || parentType == PyElementTypes.AUG_ASSIGNMENT_STATEMENT) &&
         myParent != null &&
@@ -548,7 +551,7 @@ public class PyBlock implements ASTBlock {
       else {
         childIndent = Indent.getNormalIndent();
       }
-      if (childType == PyTokenTypes.RPAR && !settings.HANG_CLOSING_BRACKETS) {
+      if (childType == PyTokenTypes.RPAR && !settings.get(PyCodeStyle.HANG_CLOSING_BRACKETS)) {
         childIndent = Indent.getNoneIndent();
       }
     }
@@ -936,14 +939,14 @@ public class PyBlock implements ASTBlock {
       }
       return !hasHangingIndent(myNode.getPsi())
              && !(myNode.getElementType() == PyElementTypes.DICT_LITERAL_EXPRESSION &&
-                  myContext.getPySettings().DICT_NEW_LINE_AFTER_LEFT_BRACE)
+                  myContext.getPySettings().get(PyCodeStyle.DICT_NEW_LINE_AFTER_LEFT_BRACE))
              && !(myNode.getElementType() == PyElementTypes.LIST_LITERAL_EXPRESSION &&
-                  myContext.getPySettings().LIST_NEW_LINE_AFTER_LEFT_BRACKET)
+                  myContext.getPySettings().get(PyCodeStyle.LIST_NEW_LINE_AFTER_LEFT_BRACKET))
              && !(myNode.getElementType() == PyElementTypes.SET_LITERAL_EXPRESSION &&
-                  myContext.getPySettings().SET_NEW_LINE_AFTER_LEFT_BRACE)
+                  myContext.getPySettings().get(PyCodeStyle.SET_NEW_LINE_AFTER_LEFT_BRACE))
              && !(myNode.getElementType() == PyElementTypes.PARENTHESIZED_EXPRESSION &&
                   prevNonSpace != null && prevNonSpace.getElementType() == PyElementTypes.TUPLE_EXPRESSION &&
-                  myContext.getPySettings().TUPLE_NEW_LINE_AFTER_LEFT_PARENTHESIS);
+                  myContext.getPySettings().get(PyCodeStyle.TUPLE_NEW_LINE_AFTER_LEFT_PARENTHESIS));
     }
     if (myNode.getElementType() == PyElementTypes.ARGUMENT_LIST) {
       if (!myContext.getSettings().ALIGN_MULTILINE_PARAMETERS_IN_CALLS || hasHangingIndent(myNode.getPsi())) {
@@ -980,7 +983,7 @@ public class PyBlock implements ASTBlock {
         return false;
       }
     }
-    return myContext.getPySettings().ALIGN_COLLECTIONS_AND_COMPREHENSIONS && !hasHangingIndent(myNode.getPsi());
+    return myContext.getPySettings().get(PyCodeStyle.ALIGN_COLLECTIONS_AND_COMPREHENSIONS) && !hasHangingIndent(myNode.getPsi());
   }
 
   private static @Nullable ASTNode findPrevNonSpaceNode(ASTNode node) {
@@ -1057,7 +1060,7 @@ public class PyBlock implements ASTBlock {
   @Override
   public @Nullable Spacing getSpacing(@Nullable Block child1, Block child2) {
     final CommonCodeStyleSettings settings = myContext.getSettings();
-    final PyCodeStyleSettings pySettings = myContext.getPySettings();
+    final CodeStyleValues pySettings = myContext.getPySettings();
     if (child1 instanceof ASTBlock && child2 instanceof ASTBlock) {
       final ASTNode node1 = ((ASTBlock)child1).getNode();
       ASTNode node2 = ((ASTBlock)child2).getNode();
@@ -1074,7 +1077,7 @@ public class PyBlock implements ASTBlock {
         if (myNode.getElementType() == PyElementTypes.CLASS_DECLARATION) {
           final PyAstStatement[] statements = ((PyAstStatementList)psi2).getStatements();
           if (statements.length > 0 && statements[0] instanceof PyAstFunction) {
-            return getBlankLinesForOption(pySettings.BLANK_LINES_BEFORE_FIRST_METHOD);
+            return getBlankLinesForOption(pySettings.get(PyCodeStyle.BLANK_LINES_BEFORE_FIRST_METHOD));
           }
         }
         if (childType1 == PyTokenTypes.COLON && (needLineBreakInStatement())) {
@@ -1147,12 +1150,12 @@ public class PyBlock implements ASTBlock {
             // If there is any function or class after a top-level import, it should be top-level as well
             if (PyElementTypes.CLASS_OR_FUNCTION.contains(childType2)) {
               return getBlankLinesForOption(Math.max(settings.BLANK_LINES_AFTER_IMPORTS,
-                                                     pySettings.BLANK_LINES_AROUND_TOP_LEVEL_CLASSES_FUNCTIONS));
+                                                     pySettings.get(PyCodeStyle.BLANK_LINES_AROUND_TOP_LEVEL_CLASSES_FUNCTIONS)));
             }
             return getBlankLinesForOption(settings.BLANK_LINES_AFTER_IMPORTS);
           }
           else {
-            return getBlankLinesForOption(pySettings.BLANK_LINES_AFTER_LOCAL_IMPORTS);
+            return getBlankLinesForOption(pySettings.get(PyCodeStyle.BLANK_LINES_AFTER_LOCAL_IMPORTS));
           }
         }
       }
@@ -1165,7 +1168,7 @@ public class PyBlock implements ASTBlock {
       if ((PyElementTypes.CLASS_OR_FUNCTION.contains(childType1) && STATEMENT_OR_DECLARATION.contains(childType2)) ||
           STATEMENT_OR_DECLARATION.contains(childType1) && PyElementTypes.CLASS_OR_FUNCTION.contains(childType2)) {
         if (PyUtilCore.isTopLevel(psi1)) {
-          return getBlankLinesForOption(pySettings.BLANK_LINES_AROUND_TOP_LEVEL_CLASSES_FUNCTIONS);
+          return getBlankLinesForOption(pySettings.get(PyCodeStyle.BLANK_LINES_AROUND_TOP_LEVEL_CLASSES_FUNCTIONS));
         }
       }
     }
@@ -1186,11 +1189,11 @@ public class PyBlock implements ASTBlock {
       final PyAstStatement statement = PsiTreeUtil.getParentOfType(psiElement, PyAstStatement.class);
       if (statement != null) {
         final Collection<PyAstStatementPart> parts = PsiTreeUtil.collectElementsOfType(statement, PyAstStatementPart.class);
-        return (parts.size() == 1 && myContext.getPySettings().NEW_LINE_AFTER_COLON && !isInStubFile) ||
-               (parts.size() > 1 && myContext.getPySettings().NEW_LINE_AFTER_COLON_MULTI_CLAUSE);
+        return (parts.size() == 1 && myContext.getPySettings().get(PyCodeStyle.NEW_LINE_AFTER_COLON) && !isInStubFile) ||
+               (parts.size() > 1 && myContext.getPySettings().get(PyCodeStyle.NEW_LINE_AFTER_COLON_MULTI_CLAUSE));
       }
       else {
-        return myContext.getPySettings().NEW_LINE_AFTER_COLON && !isInStubFile;
+        return myContext.getPySettings().get(PyCodeStyle.NEW_LINE_AFTER_COLON) && !isInStubFile;
       }
     }
     return false;
@@ -1321,12 +1324,13 @@ public class PyBlock implements ASTBlock {
         return null;
       }
       if ((elem instanceof PyAstSequenceExpression || elem instanceof PyAstComprehensionElement) &&
-          !myContext.getPySettings().ALIGN_COLLECTIONS_AND_COMPREHENSIONS) {
+          !myContext.getPySettings().get(PyCodeStyle.ALIGN_COLLECTIONS_AND_COMPREHENSIONS)) {
         return null;
       }
       if (elem instanceof PyAstParenthesizedExpression) {
         final PyAstExpression parenthesized = ((PyAstParenthesizedExpression)elem).getContainedExpression();
-        if (parenthesized instanceof PyAstTupleExpression && !myContext.getPySettings().ALIGN_COLLECTIONS_AND_COMPREHENSIONS) {
+        if (parenthesized instanceof PyAstTupleExpression &&
+            !myContext.getPySettings().get(PyCodeStyle.ALIGN_COLLECTIONS_AND_COMPREHENSIONS)) {
           return null;
         }
       }
@@ -1378,13 +1382,15 @@ public class PyBlock implements ASTBlock {
     }
 
     // constructs that imply indent for their children
-    final PyCodeStyleSettings settings = myContext.getPySettings();
-    if ((parentType == PyElementTypes.PARAMETER_LIST && settings.USE_CONTINUATION_INDENT_FOR_PARAMETERS) ||
-        (parentType == PyElementTypes.ARGUMENT_LIST && settings.USE_CONTINUATION_INDENT_FOR_ARGUMENTS)) {
+    final CodeStyleValues settings = myContext.getPySettings();
+    if ((parentType == PyElementTypes.PARAMETER_LIST && settings.get(PyCodeStyle.USE_CONTINUATION_INDENT_FOR_PARAMETERS)) ||
+        (parentType == PyElementTypes.ARGUMENT_LIST && settings.get(PyCodeStyle.USE_CONTINUATION_INDENT_FOR_ARGUMENTS))) {
       return Indent.getContinuationIndent();
     }
     if (ourCollectionLiteralTypes.contains(parentType) || parentType == PyElementTypes.TUPLE_EXPRESSION) {
-      return settings.USE_CONTINUATION_INDENT_FOR_COLLECTION_AND_COMPREHENSIONS ? Indent.getContinuationIndent() : Indent.getNormalIndent();
+      return settings.get(PyCodeStyle.USE_CONTINUATION_INDENT_FOR_COLLECTION_AND_COMPREHENSIONS)
+             ? Indent.getContinuationIndent()
+             : Indent.getNormalIndent();
     }
     else if (ourListElementTypes.contains(parentType) || myNode.getPsi() instanceof PyAstStatementPart) {
       return Indent.getNormalIndent();
