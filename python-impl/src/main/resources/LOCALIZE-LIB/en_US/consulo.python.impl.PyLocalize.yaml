@@ -4112,6 +4112,8 @@ form.debugger.response.timeout:
     text: 'Debugger evaluation response timeout (ms):'
 debugger.stepping.filter:
     text: Stepping Filter
+debugger.stepping.filter.empty:
+    text: Pattern cannot be empty
 debugger.stepping.filter.specify.pattern:
     text: 'Specify glob pattern (''*'', ''?'' and ''[seq]'' allowed, semicolon '';'' as name separator):'
 debugger.stepping.no.script.filters:

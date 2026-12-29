@@ -4,24 +4,26 @@ package com.jetbrains.python.impl.codeInsight;
 import com.jetbrains.python.codeInsight.PyCodeInsightSettings;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.configurable.ApplicationConfigurable;
-import consulo.configurable.BeanConfigurable;
-import consulo.configurable.SearchableConfigurable;
+import consulo.configurable.SimpleConfigurableByProperties;
+import consulo.disposer.Disposable;
 import consulo.localize.LocalizeValue;
 import consulo.python.impl.localize.PyCodeInsightLocalize;
 import consulo.python.impl.localize.PyLocalize;
+import consulo.ui.CheckBox;
+import consulo.ui.Component;
+import consulo.ui.annotation.RequiredUIAccess;
+import consulo.ui.layout.VerticalLayout;
+import jakarta.inject.Inject;
+import jakarta.inject.Provider;
 import org.jspecify.annotations.Nullable;
 
 @ExtensionImpl
-public class PySmartKeysOptions extends BeanConfigurable<PyCodeInsightSettings> implements SearchableConfigurable, ApplicationConfigurable {
+public class PySmartKeysOptions extends SimpleConfigurableByProperties implements ApplicationConfigurable {
+    private final Provider<PyCodeInsightSettings> mySettings;
 
-    public PySmartKeysOptions() {
-        super(PyCodeInsightSettings.getInstance());
-        //CodeInsightSettings.getInstance().REFORMAT_ON_PASTE = CodeInsightSettings.NO_REFORMAT;   //TODO: remove combobox from settings
-        // TODO consulo: BeanConfigurable#checkBox(title, getter, setter) missing - JB binds a check box to another bean:
-        //  checkBox(PyCodeInsightBundle.message("form.edit.smart.indent.pasted.lines"), CodeInsightSettings.getInstance()::INDENT_TO_CARET_ON_PASTE)
-        checkBox("PARENTHESISE_ON_ENTER", PyCodeInsightLocalize.smartkeysWrapInParenthesesInsteadOfBackslash().get());
-        checkBox("INSERT_SELF_FOR_METHODS", PyLocalize.smartkeysInsertSelfInMethod().get());
-        checkBox("INSERT_TYPE_DOCSTUB", PyLocalize.smartkeysInsertTypePlaceholderInDocstringStub().get());
+    @Inject
+    public PySmartKeysOptions(Provider<PyCodeInsightSettings> settings) {
+        mySettings = settings;
     }
 
     @Override
@@ -34,7 +36,6 @@ public class PySmartKeysOptions extends BeanConfigurable<PyCodeInsightSettings> 
         return "editor.preferences.pyOptions";
     }
 
-    // Consulo: JB registers it as editorSmartKeysConfigurable
     @Override
     public @Nullable String getParentId() {
         return "editor.preferences.smartKeys";
@@ -43,5 +44,39 @@ public class PySmartKeysOptions extends BeanConfigurable<PyCodeInsightSettings> 
     @Override
     public @Nullable String getHelpTopic() {
         return "reference.settings.editor.smart.keys.python";
+    }
+
+    @Override
+    @RequiredUIAccess
+    protected Component createLayout(PropertyBuilder propertyBuilder, Disposable uiDisposable) {
+        PyCodeInsightSettings settings = mySettings.get();
+
+        VerticalLayout layout = VerticalLayout.create();
+
+        CheckBox parenthesiseBox = CheckBox.create(PyCodeInsightLocalize.smartkeysWrapInParenthesesInsteadOfBackslash());
+        propertyBuilder.add(
+            parenthesiseBox,
+            () -> settings.PARENTHESISE_ON_ENTER,
+            value -> settings.PARENTHESISE_ON_ENTER = value
+        );
+        layout.add(parenthesiseBox);
+
+        CheckBox insertSelfBox = CheckBox.create(PyLocalize.smartkeysInsertSelfInMethod());
+        propertyBuilder.add(
+            insertSelfBox,
+            () -> settings.INSERT_SELF_FOR_METHODS,
+            value -> settings.INSERT_SELF_FOR_METHODS = value
+        );
+        layout.add(insertSelfBox);
+
+        CheckBox insertTypeBox = CheckBox.create(PyLocalize.smartkeysInsertTypePlaceholderInDocstringStub());
+        propertyBuilder.add(
+            insertTypeBox,
+            () -> settings.INSERT_TYPE_DOCSTUB,
+            value -> settings.INSERT_TYPE_DOCSTUB = value
+        );
+        layout.add(insertTypeBox);
+
+        return layout;
     }
 }

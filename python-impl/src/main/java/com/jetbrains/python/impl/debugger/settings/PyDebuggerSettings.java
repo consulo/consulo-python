@@ -6,24 +6,20 @@ import com.jetbrains.python.debugger.SortingPolicy;
 import com.jetbrains.python.debugger.ValuesPolicy;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.configurable.Configurable;
-import consulo.configurable.IdeaSimpleConfigurable;
 import consulo.execution.debug.setting.DebuggerSettingsCategory;
 import consulo.execution.debug.setting.XDebuggerSettings;
 import consulo.project.Project;
-import consulo.python.impl.localize.PyLocalize;
 import consulo.util.collection.SmartList;
 import consulo.util.xml.serializer.XmlSerializerUtil;
-import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.function.Supplier;
 
 import static java.util.Collections.singletonList;
 
 @ExtensionImpl
-public final class PyDebuggerSettings extends XDebuggerSettings<PyDebuggerSettings> implements Supplier<PyDebuggerSettings> {
+public final class PyDebuggerSettings extends XDebuggerSettings<PyDebuggerSettings> {
     private boolean myLibrariesFilterEnabled;
     private boolean mySteppingFiltersEnabled;
     private List<PySteppingFilter> mySteppingFilters;
@@ -149,14 +145,8 @@ public final class PyDebuggerSettings extends XDebuggerSettings<PyDebuggerSettin
     @Override
     public Collection<? extends Configurable> createConfigurables(DebuggerSettingsCategory category) {
         if (category == DebuggerSettingsCategory.STEPPING) {
-            return singletonList(IdeaSimpleConfigurable.create("python.debug.configurable", PyLocalize.python(),
-                                                               PyDebuggerSteppingConfigurableUi.class, this));
+            return singletonList(new PyDebuggerSteppingConfigurable(this));
         }
         return Collections.emptyList();
-    }
-
-    @Override
-    public PyDebuggerSettings get() {
-        return this;
     }
 }
