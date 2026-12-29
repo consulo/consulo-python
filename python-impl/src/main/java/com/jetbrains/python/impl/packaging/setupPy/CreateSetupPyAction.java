@@ -15,6 +15,7 @@
  */
 package com.jetbrains.python.impl.packaging.setupPy;
 
+import com.jetbrains.python.PythonFileType;
 import com.jetbrains.python.impl.packaging.PyPackageUtil;
 import com.jetbrains.python.impl.psi.PyUtil;
 import consulo.annotation.access.RequiredReadAction;
@@ -23,8 +24,8 @@ import consulo.dataContext.DataContext;
 import consulo.fileTemplate.AttributesDefaults;
 import consulo.fileTemplate.FileTemplate;
 import consulo.fileTemplate.FileTemplateManager;
-import consulo.ide.action.ui.CreateFromTemplateDialog;
-import consulo.ide.impl.idea.ide.fileTemplates.actions.CreateFromTemplateAction;
+import consulo.ide.action.CreateFromTemplateActionBase;
+import consulo.ide.util.BackgroundRead;
 import consulo.language.editor.util.IdeView;
 import consulo.language.psi.PsiDirectory;
 import consulo.language.psi.PsiElement;
@@ -35,6 +36,7 @@ import consulo.module.content.ModuleRootManager;
 import consulo.module.content.ProjectFileIndex;
 import consulo.platform.Platform;
 import consulo.project.Project;
+import consulo.ui.annotation.RequiredUIAccess;
 import consulo.ui.ex.action.AnActionEvent;
 import consulo.ui.ex.action.AnActionWithAsyncUpdate;
 import consulo.ui.ex.action.coroutine.ActionSafeReadLock;
@@ -43,26 +45,28 @@ import consulo.util.lang.Comparing;
 import consulo.util.lang.StringUtil;
 import consulo.virtualFileSystem.VirtualFile;
 import consulo.virtualFileSystem.util.VirtualFileUtil;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
-import java.util.Properties;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * @author yole
  */
-public class CreateSetupPyAction extends CreateFromTemplateAction implements AnActionWithAsyncUpdate {
+public class CreateSetupPyAction extends CreateFromTemplateActionBase implements AnActionWithAsyncUpdate {
     private static final String AUTHOR_PROPERTY = "python.packaging.author";
     private static final String EMAIL_PROPERTY = "python.packaging.author.email";
 
     public CreateSetupPyAction() {
-        super(FileTemplateManager.getDefaultInstance().getInternalTemplate("Setup Script"));
-        getTemplatePresentation().setText(LocalizeValue.localizeTODO("Create setup.py"));
+        super(LocalizeValue.localizeTODO("Create setup.py"), LocalizeValue.empty(), PythonFileType.INSTANCE.getIcon());
     }
 
     @Override
-    public FileTemplate getTemplate() {
+    @RequiredUIAccess
+    protected CompletableFuture<FileTemplate> getTemplateAsync(Project project, PsiDirectory dir) {
         // to ensure changes are picked up, reload the template on every call (PY-6681)
-        return FileTemplateManager.getDefaultInstance().getInternalTemplate("Setup Script");
+        return CompletableFuture.completedFuture(FileTemplateManager.getDefaultInstance().getInternalTemplate("Setup Script"));
     }
 
     @Override
@@ -77,6 +81,7 @@ public class CreateSetupPyAction extends CreateFromTemplateAction implements AnA
     }
 
     @Override
+    @RequiredReadAction
     public AttributesDefaults getAttributesDefaults(DataContext dataContext) {
         Project project = dataContext.getData(Project.KEY);
         AttributesDefaults defaults = new AttributesDefaults("setup.py").withFixedName(true);
@@ -91,6 +96,7 @@ public class CreateSetupPyAction extends CreateFromTemplateAction implements AnA
         return defaults;
     }
 
+    @RequiredReadAction
     private static String getPackageList(DataContext dataContext) {
         Module module = dataContext.getData(Module.KEY);
         if (module != null) {
@@ -118,27 +124,33 @@ public class CreateSetupPyAction extends CreateFromTemplateAction implements AnA
     }
 
     @Override
-    @RequiredReadAction
-    protected PsiDirectory getTargetDirectory(DataContext dataContext, IdeView view) {
+    @RequiredUIAccess
+    protected CompletableFuture<@Nullable PsiDirectory> getTargetDirectoryAsync(DataContext dataContext, IdeView view) {
         Module module = dataContext.getData(Module.KEY);
-        if (module != null) {
-            Collection<VirtualFile> sourceRoots = PyUtil.getSourceRoots(module);
-            if (sourceRoots.size() > 0) {
-                return PsiManager.getInstance(module.getProject()).findDirectory(sourceRoots.iterator().next());
-            }
+        if (module == null) {
+            return super.getTargetDirectoryAsync(dataContext, view);
         }
-        return super.getTargetDirectory(dataContext, view);
+        return BackgroundRead.compute(module.getProject(), () -> findSourceRoot(module))
+            .thenCompose(sourceRoot -> sourceRoot == null
+                ? super.getTargetDirectoryAsync(dataContext, view)
+                : CompletableFuture.completedFuture(sourceRoot));
+    }
+
+    @RequiredReadAction
+    private static @Nullable PsiDirectory findSourceRoot(Module module) {
+        Collection<VirtualFile> sourceRoots = PyUtil.getSourceRoots(module);
+        return sourceRoots.isEmpty() ? null : PsiManager.getInstance(module.getProject()).findDirectory(sourceRoots.iterator().next());
     }
 
     @Override
-    protected void elementCreated(CreateFromTemplateDialog dialog, PsiElement createdElement) {
+    @RequiredUIAccess
+    protected void elementCreated(PsiElement createdElement, Map<String, String> enteredAttributes) {
         ApplicationPropertiesComponent propertiesComponent = ApplicationPropertiesComponent.getInstance();
-        Properties properties = dialog.getEnteredProperties();
-        String author = properties.getProperty("Author");
+        String author = enteredAttributes.get("Author");
         if (author != null) {
             propertiesComponent.setValue(AUTHOR_PROPERTY, author);
         }
-        String authorEmail = properties.getProperty("Author_Email");
+        String authorEmail = enteredAttributes.get("Author_Email");
         if (authorEmail != null) {
             propertiesComponent.setValue(EMAIL_PROPERTY, authorEmail);
         }
