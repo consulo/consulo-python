@@ -2,38 +2,38 @@
 package com.jetbrains.python.impl.debugger;
 
 import com.google.common.collect.Maps;
+import com.jetbrains.python.impl.PyClassTreeChooserDialog;
+import com.jetbrains.python.impl.psi.PyUtil;
+import com.jetbrains.python.psi.PyClass;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.ReadAction;
-import consulo.project.Project;
-import consulo.util.lang.Pair;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.ui.ex.awt.IdeBorderFactory;
-import consulo.ui.ex.awt.JBLabel;
-import consulo.ui.ex.awt.JBUI;
 import consulo.execution.debug.XDebuggerManager;
 import consulo.execution.debug.breakpoint.XBreakpoint;
 import consulo.execution.debug.breakpoint.XBreakpointType;
 import consulo.execution.debug.breakpoint.ui.XBreakpointCustomPropertiesPanel;
 import consulo.execution.debug.evaluation.XDebuggerEditorsProvider;
 import consulo.execution.debug.icon.ExecutionDebugIconGroup;
+import consulo.language.psi.scope.GlobalSearchScope;
 import consulo.platform.base.icon.PlatformIconGroup;
-import consulo.ui.image.Image;
+import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
-import com.jetbrains.python.impl.PyClassTreeChooserDialog;
-import com.jetbrains.python.psi.PyClass;
-import com.jetbrains.python.impl.psi.PyUtil;
+import consulo.ui.CheckBox;
+import consulo.ui.Component;
+import consulo.ui.ImageBox;
+import consulo.ui.Space;
+import consulo.ui.annotation.RequiredUIAccess;
+import consulo.ui.image.Image;
+import consulo.ui.layout.HorizontalLayout;
+import consulo.ui.layout.LabeledLayout;
+import consulo.ui.layout.VerticalLayout;
+import consulo.util.lang.Pair;
+import consulo.virtualFileSystem.VirtualFile;
 import org.jspecify.annotations.Nullable;
 
-import javax.swing.Box;
-import javax.swing.JCheckBox;
-import javax.swing.JComponent;
-import javax.swing.JPanel;
-import java.awt.BorderLayout;
-import java.awt.FlowLayout;
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.function.Predicate;
+import javax.swing.JComponent;
 
 
 @ExtensionImpl
@@ -156,57 +156,41 @@ public final class PyExceptionBreakpointType
 
     private static class PyExceptionBreakpointPropertiesPanel
       extends XBreakpointCustomPropertiesPanel<XBreakpoint<PyExceptionBreakpointProperties>> {
-        private JCheckBox myNotifyOnTerminateCheckBox;
-        private JCheckBox myNotifyOnRaiseCheckBox;
-        private JCheckBox myIgnoreLibrariesCheckBox;
-        private JBLabel myWarningIcon;
+        private CheckBox myNotifyOnTerminateCheckBox;
+        private CheckBox myNotifyOnRaiseCheckBox;
+        private CheckBox myIgnoreLibrariesCheckBox;
 
         @Override
-        public JComponent getComponent() {
-            myNotifyOnTerminateCheckBox = new JCheckBox(PyLocalize.debuggerExceptionBreakpointOnTermination().get());
-            myNotifyOnRaiseCheckBox = new JCheckBox(PyLocalize.debuggerExceptionBreakpointOnRaise().get());
-            myIgnoreLibrariesCheckBox = new JCheckBox(PyLocalize.debuggerExceptionBreakpointIgnoreLibraryFiles().get());
+        @RequiredUIAccess
+        public Component getUIComponent() {
+            myNotifyOnTerminateCheckBox = CheckBox.create(PyLocalize.debuggerExceptionBreakpointOnTermination());
+            myNotifyOnRaiseCheckBox = CheckBox.create(PyLocalize.debuggerExceptionBreakpointOnRaise());
+            myIgnoreLibrariesCheckBox = CheckBox.create(PyLocalize.debuggerExceptionBreakpointIgnoreLibraryFiles());
 
-            Box notificationsBox = Box.createVerticalBox();
-            JPanel panel = new JPanel(new BorderLayout());
-            panel.add(myNotifyOnTerminateCheckBox, BorderLayout.NORTH);
-            notificationsBox.add(panel);
-            panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-            panel.setBorder(JBUI.Borders.empty());
-            panel.add(myNotifyOnRaiseCheckBox, Integer.valueOf(FlowLayout.LEFT));
-            myWarningIcon = new JBLabel(PlatformIconGroup.generalBalloonwarning());
-            // TODO consulo: IdeTooltipManager.setCustomTooltip and TooltipWithClickableLinks missing
-            myWarningIcon.setToolTipText(PyLocalize.debuggerWarningMessage().get());
-            myWarningIcon.setBorder(JBUI.Borders.emptyLeft(5));
-            panel.add(myWarningIcon);
-            notificationsBox.add(panel);
-            panel = new JPanel(new BorderLayout());
-            panel.add(myIgnoreLibrariesCheckBox, BorderLayout.NORTH);
-            notificationsBox.add(panel);
+            ImageBox warningIcon = ImageBox.create(PlatformIconGroup.generalBalloonwarning());
+            warningIcon.setToolTipText(PyLocalize.debuggerWarningMessage());
 
-            panel = new JPanel(new BorderLayout());
-            JPanel innerPanel = new JPanel(new BorderLayout());
-            innerPanel.add(notificationsBox, BorderLayout.CENTER);
-            innerPanel.add(Box.createHorizontalStrut(3), BorderLayout.WEST);
-            innerPanel.add(Box.createHorizontalStrut(3), BorderLayout.EAST);
-            panel.add(innerPanel, BorderLayout.NORTH);
-            panel.setBorder(IdeBorderFactory.createTitledBorder(PyLocalize.debuggerExceptionBreakpointActivationPolicy().get()));
-
-            return panel;
+            VerticalLayout layout = VerticalLayout.create();
+            layout.add(myNotifyOnTerminateCheckBox);
+            layout.add(HorizontalLayout.create(Space.SMALL).add(myNotifyOnRaiseCheckBox).add(warningIcon));
+            layout.add(myIgnoreLibrariesCheckBox);
+            return LabeledLayout.create(PyLocalize.debuggerExceptionBreakpointActivationPolicy(), layout);
         }
 
         @Override
+        @RequiredUIAccess
         public void saveTo(XBreakpoint<PyExceptionBreakpointProperties> breakpoint) {
-            breakpoint.getProperties().setNotifyOnTerminate(myNotifyOnTerminateCheckBox.isSelected());
-            breakpoint.getProperties().setNotifyOnlyOnFirst(myNotifyOnRaiseCheckBox.isSelected());
-            breakpoint.getProperties().setIgnoreLibraries(myIgnoreLibrariesCheckBox.isSelected());
+            breakpoint.getProperties().setNotifyOnTerminate(myNotifyOnTerminateCheckBox.getValueOrError());
+            breakpoint.getProperties().setNotifyOnlyOnFirst(myNotifyOnRaiseCheckBox.getValueOrError());
+            breakpoint.getProperties().setIgnoreLibraries(myIgnoreLibrariesCheckBox.getValueOrError());
         }
 
         @Override
+        @RequiredUIAccess
         public void loadFrom(XBreakpoint<PyExceptionBreakpointProperties> breakpoint) {
-            myIgnoreLibrariesCheckBox.setSelected(breakpoint.getProperties().isIgnoreLibraries());
-            myNotifyOnTerminateCheckBox.setSelected(breakpoint.getProperties().isNotifyOnTerminate());
-            myNotifyOnRaiseCheckBox.setSelected(breakpoint.getProperties().isNotifyOnlyOnFirst());
+            myIgnoreLibrariesCheckBox.setValue(breakpoint.getProperties().isIgnoreLibraries(), false);
+            myNotifyOnTerminateCheckBox.setValue(breakpoint.getProperties().isNotifyOnTerminate(), false);
+            myNotifyOnRaiseCheckBox.setValue(breakpoint.getProperties().isNotifyOnlyOnFirst(), false);
         }
     }
 }
