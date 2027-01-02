@@ -2,6 +2,7 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.google.common.base.Preconditions;
+import com.jetbrains.python.PythonFileType;
 import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.documentation.docstrings.DocStringFormat;
 import com.jetbrains.python.impl.codeInsight.intentions.PyTypeHintGenerationUtil.AnnotationInfo;
@@ -16,7 +17,6 @@ import com.jetbrains.python.toolbox.Substring;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.WriteAction;
 import consulo.codeEditor.Editor;
-import consulo.html.language.HtmlFileType;
 import consulo.language.Language;
 import consulo.language.editor.FileModificationService;
 import consulo.language.editor.intention.IntentionExample;
@@ -65,7 +65,7 @@ public final class SpecifyTypeInDocstringIntention extends TypeIntention {
     @Override
     public List<IntentionExample> getExamples() {
         return List.of(new IntentionExample(
-            HtmlFileType.INSTANCE,
+            PythonFileType.INSTANCE,
             PyLocalize.intentionSpecifyTypeInDocstringBefore(),
             PyLocalize.intentionSpecifyTypeInDocstringAfter()
         ));

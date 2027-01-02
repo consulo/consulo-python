@@ -3,6 +3,7 @@ package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.jetbrains.python.PyNames;
 import com.jetbrains.python.PyTokenTypes;
+import com.jetbrains.python.PythonFileType;
 import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.debugger.PySignature;
 import com.jetbrains.python.impl.PythonTemplateRunner;
@@ -29,7 +30,6 @@ import consulo.annotation.component.ExtensionImpl;
 import consulo.application.WriteAction;
 import consulo.codeEditor.Editor;
 import consulo.document.util.TextRange;
-import consulo.html.language.HtmlFileType;
 import consulo.language.Language;
 import consulo.language.editor.CodeInsightUtilCore;
 import consulo.language.editor.FileModificationService;
@@ -80,7 +80,7 @@ public final class SpecifyTypeInPy3AnnotationsIntention extends TypeIntention {
     @Override
     public List<IntentionExample> getExamples() {
         return List.of(new IntentionExample(
-            HtmlFileType.INSTANCE,
+            PythonFileType.INSTANCE,
             PyLocalize.intentionSpecifyTypeInPy3AnnotationsBefore(),
             PyLocalize.intentionSpecifyTypeInPy3AnnotationsAfter()
         ));

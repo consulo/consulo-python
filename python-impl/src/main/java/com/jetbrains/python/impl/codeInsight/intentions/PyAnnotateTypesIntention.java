@@ -1,6 +1,7 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.PythonFileType;
 import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.PythonTemplateRunner;
 import com.jetbrains.python.impl.PythonUiService;
@@ -20,7 +21,6 @@ import consulo.application.WriteAction;
 import consulo.codeEditor.Editor;
 import consulo.document.Document;
 import consulo.document.util.TextRange;
-import consulo.html.language.HtmlFileType;
 import consulo.language.Language;
 import consulo.language.editor.CodeInsightUtilCore;
 import consulo.language.editor.FileModificationService;
@@ -67,7 +67,7 @@ public final class PyAnnotateTypesIntention extends PyBaseIntentionAction {
     @Override
     public List<IntentionExample> getExamples() {
         return List.of(new IntentionExample(
-            HtmlFileType.INSTANCE,
+            PythonFileType.INSTANCE,
             PyLocalize.intentionPyAnnotateTypesBefore(),
             PyLocalize.intentionPyAnnotateTypesAfter()
         ));

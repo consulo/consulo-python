@@ -2,6 +2,7 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.jetbrains.python.PyNames;
+import com.jetbrains.python.PythonFileType;
 import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.psi.*;
@@ -12,7 +13,6 @@ import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
 import consulo.document.Document;
 import consulo.document.util.TextRange;
-import consulo.html.language.HtmlFileType;
 import consulo.language.Language;
 import consulo.language.editor.CodeInsightUtilCore;
 import consulo.language.editor.intention.IntentionContext;
@@ -63,7 +63,7 @@ public final class TypeAssertionIntention extends PyBaseIntentionAction {
     @Override
     public List<IntentionExample> getExamples() {
         return List.of(new IntentionExample(
-            HtmlFileType.INSTANCE,
+            PythonFileType.INSTANCE,
             PyLocalize.intentionTypeAssertionBefore(),
             PyLocalize.intentionTypeAssertionAfter()
         ));
