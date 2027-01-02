@@ -2,6 +2,8 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.PythonUiService;
 import com.jetbrains.python.impl.psi.resolve.ImportedResolveResult;
 import com.jetbrains.python.psi.LanguageLevel;
@@ -14,10 +16,12 @@ import com.jetbrains.python.psi.PyImportStatement;
 import com.jetbrains.python.psi.PyImportStatementBase;
 import com.jetbrains.python.psi.PyReferenceExpression;
 import com.jetbrains.python.psi.impl.PyPsiUtils;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.ResolveResult;
 import consulo.language.psi.resolve.PsiElementProcessor;
@@ -48,8 +52,36 @@ import java.util.Set;
  */
 // TODO consulo: ModCommand API (PsiBasedModCommandAction) missing, JB logic adapted to PsiElementBaseIntentionAction
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.ImportToImportFromIntention", categories = "Python", fileExtensions = "py")
-public final class ImportToImportFromIntention extends PsiElementBaseIntentionAction {
+public final class ImportToImportFromIntention extends ElementIntentionTool {
+    @Override
+    public String getId() {
+        return "python.ImportToImportFromIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionImportToImportFromDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionImportToImportFromBefore(),
+            PyLocalize.intentionImportToImportFromAfter()
+        ));
+    }
+
     private static class IntentionState {
         private final PyImportElement myImportElement;
         private final @Nullable QualifiedName myQualifiedName;
@@ -186,7 +218,7 @@ public final class ImportToImportFromIntention extends PsiElementBaseIntentionAc
         }
 
 
-        public LocalizeValue getText() {
+        public LocalizeValue getName() {
             if (myQualifiedName == null) {
                 return PyLocalize.intnConvertToFromImport(myNewImportSource, "...");
             }
@@ -238,21 +270,18 @@ public final class ImportToImportFromIntention extends PsiElementBaseIntentionAc
 
     private ImportToImportFromIntention(ThreeState unqualifyAll) {
         myUnqualifyAll = unqualifyAll;
-        setText(PyLocalize.intnNameConvertImportUnqualify());
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement leaf) {
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameConvertImportUnqualify();
+    }
+
+    @Override
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement leaf) {
         PyReferenceExpression element = PsiTreeUtil.getParentOfType(leaf, PyReferenceExpression.class, false);
-        if (element == null) {
-            return false;
-        }
-        LocalizeValue text = getPresentation(element);
-        if (text == null) {
-            return false;
-        }
-        setText(text);
-        return true;
+        return element == null ? null : getPresentation(element);
     }
 
     private @Nullable LocalizeValue getPresentation(PyReferenceExpression element) {
@@ -265,14 +294,14 @@ public final class ImportToImportFromIntention extends PsiElementBaseIntentionAc
             return switch (myUnqualifyAll) {
                 case YES -> PyLocalize.intnRemoveQualifierFromAllUsages();
                 case NO -> PyLocalize.intnRemoveQualifierFromThisName();
-                case UNSURE -> state.getText();
+                case UNSURE -> state.getName();
             };
         }
         return null;
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement leaf) throws IncorrectOperationException {
+    protected void applyFix(IntentionContext context, PsiElement leaf) {
         PyReferenceExpression element = PsiTreeUtil.getParentOfType(leaf, PyReferenceExpression.class, false);
         if (element == null) {
             return;

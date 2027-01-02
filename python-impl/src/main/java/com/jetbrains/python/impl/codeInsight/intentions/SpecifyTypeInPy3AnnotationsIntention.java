@@ -1,10 +1,11 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
-import com.jetbrains.python.impl.PythonTemplateRunner;
 import com.jetbrains.python.PyNames;
 import com.jetbrains.python.PyTokenTypes;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.debugger.PySignature;
+import com.jetbrains.python.impl.PythonTemplateRunner;
 import com.jetbrains.python.impl.PythonUiService;
 import com.jetbrains.python.impl.codeInsight.intentions.PyTypeHintGenerationUtil.AnnotationInfo;
 import com.jetbrains.python.impl.codeInsight.typing.PyTypingTypeProvider;
@@ -23,24 +24,31 @@ import com.jetbrains.python.psi.PyParameter;
 import com.jetbrains.python.psi.impl.PyPsiUtils;
 import com.jetbrains.python.psi.types.PyType;
 import com.jetbrains.python.psi.types.TypeEvalContext;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.WriteAction;
 import consulo.codeEditor.Editor;
 import consulo.document.util.TextRange;
+import consulo.html.language.HtmlFileType;
+import consulo.language.Language;
 import consulo.language.editor.CodeInsightUtilCore;
 import consulo.language.editor.FileModificationService;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.editor.template.TemplateBuilder;
 import consulo.language.editor.template.TemplateBuilderFactory;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
 import consulo.language.util.IncorrectOperationException;
+import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import consulo.util.lang.ObjectUtil;
 import consulo.util.lang.ref.Ref;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * User: ktisha
@@ -48,18 +56,45 @@ import org.jspecify.annotations.Nullable;
  * Helps to specify type  in annotations in python3
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.SpecifyTypeInPy3AnnotationsIntention", categories = "Python", fileExtensions = "py")
 public final class SpecifyTypeInPy3AnnotationsIntention extends TypeIntention {
-    public SpecifyTypeInPy3AnnotationsIntention() {
-        setText(PyLocalize.intnNameSpecifyTypeInAnnotation());
+    @Override
+    public String getId() {
+        return "python.SpecifyTypeInPy3AnnotationsIntention";
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
-        if (LanguageLevel.forElement(psiFile).isPython2()) {
-            return false;
-        }
-        return super.isAvailable(project, editor, psiFile);
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionSpecifyTypeInPy3AnnotationsDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            HtmlFileType.INSTANCE,
+            PyLocalize.intentionSpecifyTypeInPy3AnnotationsBefore(),
+            PyLocalize.intentionSpecifyTypeInPy3AnnotationsAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameSpecifyTypeInAnnotation();
+    }
+
+    @Override
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        return LanguageLevel.forElement(context.file()).isPython2() ? null : super.getFixName(context);
     }
 
     @Override
@@ -250,8 +285,8 @@ public final class SpecifyTypeInPy3AnnotationsIntention extends TypeIntention {
     }
 
     @Override
-    protected void updateText(boolean isReturn) {
-        setText(isReturn ? PyLocalize.intnSpecifyReturnTypeInAnnotation() : PyLocalize.intnSpecifyTypeInAnnotation());
+    protected LocalizeValue getText(boolean isReturn) {
+        return isReturn ? PyLocalize.intnSpecifyReturnTypeInAnnotation() : PyLocalize.intnSpecifyTypeInAnnotation();
     }
 }
 

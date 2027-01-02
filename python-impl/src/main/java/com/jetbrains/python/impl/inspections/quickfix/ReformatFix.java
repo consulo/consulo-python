@@ -15,43 +15,31 @@
  */
 package com.jetbrains.python.impl.inspections.quickfix;
 
-import consulo.codeEditor.Editor;
 import consulo.language.codeStyle.CodeStyleManager;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.intention.HighPriorityAction;
-import consulo.language.editor.intention.SyntheticIntentionAction;
 import consulo.language.psi.PsiFile;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 
 /**
  * @author yole
  */
-public class ReformatFix implements SyntheticIntentionAction, LocalQuickFix, HighPriorityAction {
+public class ReformatFix implements LocalQuickFix, HighPriorityAction {
     @Override
-    public LocalizeValue getText() {
+    public LocalizeValue getName() {
         return LocalizeValue.localizeTODO("Reformat file");
     }
 
     @Override
-    public LocalizeValue getName() {
-        return getText();
-    }
-
-    @Override
-    public void applyFix(Project project, ProblemDescriptor descriptor) {
-        CodeStyleManager.getInstance(project).reformat(descriptor.getPsiElement().getContainingFile());
-    }
-
-    @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile file) {
+    public boolean isAvailable(ProblemDescriptor descriptor) {
         return true;
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiFile file) throws IncorrectOperationException {
+    public void applyFix(Project project, ProblemDescriptor descriptor) {
+        PsiFile file = descriptor.getFile();
         CodeStyleManager.getInstance(project).reformat(file);
     }
 

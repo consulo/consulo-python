@@ -1,6 +1,8 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.psi.PyUtil.StringNodeInfo;
 import com.jetbrains.python.psi.LanguageLevel;
 import com.jetbrains.python.psi.PyArgumentList;
@@ -10,16 +12,17 @@ import com.jetbrains.python.psi.PyExpression;
 import com.jetbrains.python.psi.PyParenthesizedExpression;
 import com.jetbrains.python.psi.PyStringLiteralExpression;
 import com.jetbrains.python.psi.PyTupleExpression;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
-import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import consulo.util.collection.ArrayUtil;
 import consulo.util.collection.ContainerUtil;
@@ -43,10 +46,39 @@ import java.util.List;
  */
 // TODO consulo: ModCommand API (PsiUpdateModCommandAction) missing, JB logic adapted to PsiElementBaseIntentionAction
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyConvertTripleQuotedStringIntention", categories = "Python", fileExtensions = "py")
-public final class PyConvertTripleQuotedStringIntention extends PsiElementBaseIntentionAction {
-    public PyConvertTripleQuotedStringIntention() {
-        setText(PyLocalize.intnTripleQuotedString());
+public final class PyConvertTripleQuotedStringIntention extends ElementIntentionTool {
+    @Override
+    public String getId() {
+        return "python.PyConvertTripleQuotedStringIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyConvertTripleQuotedStringDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyConvertTripleQuotedStringBefore(),
+            PyLocalize.intentionPyConvertTripleQuotedStringAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnTripleQuotedString();
     }
 
     private static @Nullable PyStringLiteralExpression findElement(PsiElement leaf) {
@@ -64,21 +96,23 @@ public final class PyConvertTripleQuotedStringIntention extends PsiElementBaseIn
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement leaf) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement leaf) {
+        Editor editor = context.editor();
         PyStringLiteralExpression element = findElement(leaf);
         if (element == null) {
-            return false;
+            return null;
         }
         LocalizeValue text = getPresentation(element, editor.getCaretModel().getOffset());
         if (text == null) {
-            return false;
+            return null;
         }
-        setText(text);
-        return true;
+        return text;
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement leaf) throws IncorrectOperationException {
+    protected void applyFix(IntentionContext context, PsiElement leaf) {
+        Editor editor = context.editor();
         PyStringLiteralExpression element = findElement(leaf);
         if (element == null) {
             return;

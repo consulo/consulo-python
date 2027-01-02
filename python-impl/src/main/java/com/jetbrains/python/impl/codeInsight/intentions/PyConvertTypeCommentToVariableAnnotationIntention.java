@@ -2,6 +2,8 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.google.common.collect.ImmutableMap;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.codeInsight.intentions.PyTypeHintGenerationUtil.AnnotationInfo;
 import com.jetbrains.python.impl.codeInsight.typing.PyTypingTypeProvider;
 import com.jetbrains.python.psi.LanguageLevel;
@@ -13,9 +15,12 @@ import com.jetbrains.python.psi.PyForPart;
 import com.jetbrains.python.psi.PyTargetExpression;
 import com.jetbrains.python.psi.PyWithItem;
 import com.jetbrains.python.psi.PyWithStatement;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.Language;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiComment;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -33,11 +38,40 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyConvertTypeCommentToVariableAnnotationIntention", categories = "Python", fileExtensions = "py")
 public final class PyConvertTypeCommentToVariableAnnotationIntention extends PyBaseIntentionAction {
+    @Override
+    public String getId() {
+        return "python.PyConvertTypeCommentToVariableAnnotationIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyConvertTypeCommentToVariableAnnotationDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyConvertTypeCommentToVariableAnnotationBefore(),
+            PyLocalize.intentionPyConvertTypeCommentToVariableAnnotationAfter()
+        ));
+    }
+
     @Override
     public void doInvoke(Project project, Editor editor, PsiFile file) throws IncorrectOperationException {
         PsiComment typeComment = findCommentUnderCaret(editor, file);
@@ -66,17 +100,20 @@ public final class PyConvertTypeCommentToVariableAnnotationIntention extends PyB
     }
 
     @Override
-    public LocalizeValue getText() {
+    public LocalizeValue getName() {
         return PyLocalize.intnConvertTypeCommentToVariableAnnotation();
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile psiFile = context.file();
         if (psiFile instanceof PyFile && LanguageLevel.forElement(psiFile).isAtLeast(LanguageLevel.PYTHON36)) {
             PsiComment comment = findCommentUnderCaret(editor, psiFile);
-            return comment != null && isSuitableTypeComment(comment);
+            return comment != null && isSuitableTypeComment(comment) ? getName() : null;
         }
-        return false;
+        return null;
     }
 
     private static @Nullable PsiComment findCommentUnderCaret(Editor editor, PsiFile file) {

@@ -17,33 +17,40 @@ package com.jetbrains.python.impl.inspections.quickfix;
 
 import consulo.codeEditor.Editor;
 import consulo.ide.impl.idea.codeInsight.editorActions.fillParagraph.FillParagraphAction;
-import consulo.language.editor.intention.BaseIntentionAction;
+import consulo.language.editor.inspection.LocalQuickFix;
+import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.intention.HighPriorityAction;
 import consulo.language.editor.intention.preview.IntentionPreviewInfo;
-import consulo.language.psi.PsiFile;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 
 
-public class PyFillParagraphFix extends BaseIntentionAction implements HighPriorityAction {
+public class PyFillParagraphFix implements LocalQuickFix,  HighPriorityAction {
+    private LocalizeValue myText = LocalizeValue.empty();
+
+    @Override
+    public LocalizeValue getName() {
+        return myText;
+    }
+
     public PyFillParagraphFix() {
-        setText(LocalizeValue.localizeTODO("Fill paragraph"));
+        myText = LocalizeValue.localizeTODO("Fill paragraph");
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile file) {
+    public boolean isAvailable(ProblemDescriptor descriptor) {
         return true;
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiFile file) throws IncorrectOperationException {
+    public void applyFix(Project project, ProblemDescriptor descriptor) {
+        Editor editor = descriptor.getEditor();
         FillParagraphAction action = new consulo.ide.impl.idea.codeInsight.editorActions.fillParagraph.FillParagraphAction();
         action.actionPerformedImpl(project, editor);
     }
 
     @Override
-    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+    public IntentionPreviewInfo generatePreview(Project project, ProblemDescriptor previewDescriptor) {
         return IntentionPreviewInfo.EMPTY;
     }
 }

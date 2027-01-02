@@ -1,6 +1,7 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.PythonTemplateRunner;
 import com.jetbrains.python.impl.PythonUiService;
 import com.jetbrains.python.impl.documentation.doctest.PyDoctestFile;
@@ -13,20 +14,25 @@ import com.jetbrains.python.psi.PyIndentUtil;
 import com.jetbrains.python.psi.PyNamedParameter;
 import com.jetbrains.python.psi.PyParameter;
 import com.jetbrains.python.psi.PyStatementList;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.WriteAction;
 import consulo.codeEditor.Editor;
 import consulo.document.Document;
 import consulo.document.util.TextRange;
+import consulo.html.language.HtmlFileType;
+import consulo.language.Language;
 import consulo.language.editor.CodeInsightUtilCore;
 import consulo.language.editor.FileModificationService;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.editor.template.TemplateBuilder;
 import consulo.language.editor.template.TemplateBuilderFactory;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.util.IncorrectOperationException;
+import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import consulo.util.collection.ContainerUtil;
@@ -37,23 +43,55 @@ import java.util.ArrayList;
 import java.util.List;
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyAnnotateTypesIntention", categories = "Python", fileExtensions = "py")
 public final class PyAnnotateTypesIntention extends PyBaseIntentionAction {
-    public PyAnnotateTypesIntention() {
-        setText(PyLocalize.intnNameAddTypeHintsForFunction());
+    @Override
+    public String getId() {
+        return "python.PyAnnotateTypesIntention";
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyAnnotateTypesDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            HtmlFileType.INSTANCE,
+            PyLocalize.intentionPyAnnotateTypesBefore(),
+            PyLocalize.intentionPyAnnotateTypesAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameAddTypeHintsForFunction();
+    }
+
+    @Override
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile psiFile = context.file();
         if (!(psiFile instanceof PyFile) || psiFile instanceof PyDoctestFile) {
-            return false;
+            return null;
         }
         PyFunction function = findSuitableFunction(editor, psiFile);
         if (function == null) {
-            return false;
+            return null;
         }
         if (function.getTypeComment() != null) {
-            return false;
+            return null;
         }
 
         PyAnnotation annotation = function.getAnnotation();
@@ -62,12 +100,11 @@ public final class PyAnnotateTypesIntention extends PyBaseIntentionAction {
                     it -> it instanceof PyNamedParameter &&
                     ((PyNamedParameter)it).getAnnotation() != null);
             if (allParametersAnnotated) {
-                return false;
+                return null;
             }
         }
 
-        setText(PyLocalize.intnAddTypeHintsForFunction(function.getName()));
-        return true;
+        return PyLocalize.intnAddTypeHintsForFunction(function.getName());
     }
 
     @Override

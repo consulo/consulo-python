@@ -20,16 +20,14 @@ import com.jetbrains.python.impl.testing.pytest.PyTestUtil;
 import com.jetbrains.python.psi.PyClass;
 import com.jetbrains.python.psi.PyFunction;
 import consulo.annotation.access.RequiredWriteAction;
-import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.editor.inspection.LocalQuickFix;
+import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.editor.localize.CodeInsightLocalize;
 import consulo.language.psi.PsiDirectory;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.undoRedo.CommandProcessor;
@@ -40,14 +38,15 @@ import java.util.List;
 /**
  * @author catherine
  */
-public class CreateTestAction extends PsiElementBaseIntentionAction {
+public class CreateTestAction implements LocalQuickFix {
     @Override
-    public LocalizeValue getText() {
+    public LocalizeValue getName() {
         return CodeInsightLocalize.intentionCreateTest();
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement element) {
+    public boolean isAvailable(ProblemDescriptor descriptor) {
+        PsiElement element = descriptor.getFile().findElementAt(descriptor.getOffset());
         PyClass psiClass = PsiTreeUtil.getParentOfType(element, PyClass.class);
 
         return psiClass == null || !PyTestUtil.isPyTestClass(psiClass, null);
@@ -55,7 +54,8 @@ public class CreateTestAction extends PsiElementBaseIntentionAction {
 
     @Override
     @RequiredWriteAction
-    public void invoke(Project project, Editor editor, PsiElement element) throws IncorrectOperationException {
+    public void applyFix(Project project, ProblemDescriptor descriptor) {
+        PsiElement element = descriptor.getFile().findElementAt(descriptor.getOffset());
         PyFunction srcFunction = PsiTreeUtil.getParentOfType(element, PyFunction.class);
         PyClass srcClass = PsiTreeUtil.getParentOfType(element, PyClass.class);
 
@@ -119,7 +119,7 @@ public class CreateTestAction extends PsiElementBaseIntentionAction {
     }
 
     @Override
-    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+    public IntentionPreviewInfo generatePreview(Project project, ProblemDescriptor previewDescriptor) {
         return IntentionPreviewInfo.EMPTY;
     }
 }

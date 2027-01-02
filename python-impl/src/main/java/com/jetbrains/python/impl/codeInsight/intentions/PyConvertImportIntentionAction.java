@@ -7,7 +7,7 @@ import com.jetbrains.python.psi.PyFromImportStatement;
 import com.jetbrains.python.psi.PyImportElement;
 import com.jetbrains.python.psi.PyStatement;
 import consulo.language.codeStyle.CodeStyleManager;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.editor.intention.ElementIntentionTool;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
@@ -18,7 +18,7 @@ import java.util.Arrays;
 import java.util.stream.Collectors;
 
 // TODO consulo: ModCommand API (PsiUpdateModCommandAction) missing, JB logic adapted to PsiElementBaseIntentionAction
-public abstract class PyConvertImportIntentionAction extends PsiElementBaseIntentionAction {
+public abstract class PyConvertImportIntentionAction extends ElementIntentionTool {
     private final LocalizeValue myIntentionText;
 
     protected PyConvertImportIntentionAction(LocalizeValue intentionText) {
@@ -26,7 +26,7 @@ public abstract class PyConvertImportIntentionAction extends PsiElementBaseInten
     }
 
     @Override
-    public LocalizeValue getText() {
+    public LocalizeValue getName() {
         return myIntentionText;
     }
 

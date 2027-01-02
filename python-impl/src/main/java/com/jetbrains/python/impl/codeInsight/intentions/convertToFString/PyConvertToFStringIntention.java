@@ -3,23 +3,27 @@ package com.jetbrains.python.impl.codeInsight.intentions.convertToFString;
 
 import com.jetbrains.python.PyNames;
 import com.jetbrains.python.PyTokenTypes;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.psi.LanguageLevel;
 import com.jetbrains.python.psi.PyBinaryExpression;
 import com.jetbrains.python.psi.PyCallExpression;
 import com.jetbrains.python.psi.PyFile;
 import com.jetbrains.python.psi.PyReferenceExpression;
 import com.jetbrains.python.psi.PyStringLiteralExpression;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
-import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 import static com.jetbrains.python.impl.psi.PyUtil.as;
 
@@ -28,33 +32,62 @@ import static com.jetbrains.python.impl.psi.PyUtil.as;
  */
 // TODO consulo: ModCommand API (PsiUpdateModCommandAction) missing, JB logic adapted to PsiElementBaseIntentionAction
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyConvertToFStringIntention", categories = "Python", fileExtensions = "py")
-public final class PyConvertToFStringIntention extends PsiElementBaseIntentionAction {
+public final class PyConvertToFStringIntention extends ElementIntentionTool {
+    @Override
+    public String getId() {
+        return "python.PyConvertToFStringIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyConvertToFStringDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyConvertToFStringBefore(),
+            PyLocalize.intentionPyConvertToFStringAfter()
+        ));
+    }
+
     public PyConvertToFStringIntention() {
     }
 
 
     @Override
-    public LocalizeValue getText() {
+    public LocalizeValue getName() {
         return PyLocalize.intnConvertToFstringLiteral();
     }
 
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement element) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
         if (!(element.getContainingFile() instanceof PyFile) || LanguageLevel.forElement(element.getContainingFile()).isOlderThan(LanguageLevel.PYTHON36)) {
-            return false;
+            return null;
         }
 
         BaseConvertToFStringProcessor processor = findSuitableProcessor(element);
         if (processor != null && processor.isRefactoringAvailable()) {
-            return true;
+            return getName();
         }
-        return false;
+        return null;
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement element) throws IncorrectOperationException {
+    protected void applyFix(IntentionContext context, PsiElement element) {
         BaseConvertToFStringProcessor processor = findSuitableProcessor(element);
         assert processor != null;
         processor.doRefactoring();

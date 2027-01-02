@@ -2,22 +2,57 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.jetbrains.python.PyTokenTypes;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.psi.PyElementGenerator;
 import com.jetbrains.python.psi.PyExpression;
 import com.jetbrains.python.psi.PySequenceExpression;
 import com.jetbrains.python.psi.PyTupleExpression;
 import com.jetbrains.python.psi.impl.PyPsiUtils;
 import consulo.annotation.component.ExtensionImpl;
+import consulo.language.Language;
 import consulo.language.ast.ASTNode;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
+import consulo.localize.LocalizeValue;
+import consulo.python.impl.localize.PyLocalize;
+
+import java.util.List;
 
 /**
  * @author Mikhail Golubev
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyConvertLiteralToTupleIntention", categories = "Python", fileExtensions = "py")
 public final class PyConvertLiteralToTupleIntention extends PyBaseConvertCollectionLiteralIntention {
+    @Override
+    public String getId() {
+        return "python.PyConvertLiteralToTupleIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyConvertLiteralToTupleDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyConvertLiteralToTupleBefore(),
+            PyLocalize.intentionPyConvertLiteralToTupleAfter()
+        ));
+    }
+
     public PyConvertLiteralToTupleIntention() {
         super(PyTupleExpression.class, "tuple", "(", ")");
     }

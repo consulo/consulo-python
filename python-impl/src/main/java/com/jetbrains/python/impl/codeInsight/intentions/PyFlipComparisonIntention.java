@@ -2,29 +2,62 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.jetbrains.python.PyTokenTypes;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.psi.PyBinaryExpression;
 import com.jetbrains.python.psi.PyElementGenerator;
 import com.jetbrains.python.psi.PyElementType;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.Map;
 
 // TODO consulo: ModCommand API (PsiUpdateModCommandAction) missing, JB logic adapted to PsiElementBaseIntentionAction
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyFlipComparisonIntention", categories = "Python", fileExtensions = "py")
-public final class PyFlipComparisonIntention extends PsiElementBaseIntentionAction {
-    public PyFlipComparisonIntention() {
-        setText(PyLocalize.intnNameFlipComparison());
+public final class PyFlipComparisonIntention extends ElementIntentionTool {
+    @Override
+    public String getId() {
+        return "python.PyFlipComparisonIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyFlipComparisonDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyFlipComparisonBefore(),
+            PyLocalize.intentionPyFlipComparisonAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameFlipComparison();
     }
 
     private static class Holder {
@@ -39,17 +72,17 @@ public final class PyFlipComparisonIntention extends PsiElementBaseIntentionActi
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement leaf) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement leaf) {
         PyBinaryExpression element = PsiTreeUtil.getParentOfType(leaf, PyBinaryExpression.class, false);
         if (element == null) {
-            return false;
+            return null;
         }
         LocalizeValue text = getPresentation(element);
         if (text == null) {
-            return false;
+            return null;
         }
-        setText(text);
-        return true;
+        return text;
     }
 
     private static @Nullable LocalizeValue getPresentation(PyBinaryExpression binaryExpression) {
@@ -72,7 +105,8 @@ public final class PyFlipComparisonIntention extends PsiElementBaseIntentionActi
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement leaf) throws IncorrectOperationException {
+    protected void applyFix(IntentionContext context, PsiElement leaf) {
+        Project project = context.project();
         PyBinaryExpression element = PsiTreeUtil.getParentOfType(leaf, PyBinaryExpression.class, false);
         while (element != null) {
             PyElementType operator = element.getOperator();

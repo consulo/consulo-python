@@ -4,10 +4,10 @@ package com.jetbrains.python.impl.inspections;
 import com.jetbrains.python.impl.sdk.PythonSdkUtil;
 import com.jetbrains.python.psi.LanguageLevel;
 import com.jetbrains.python.psi.PyFile;
-import consulo.ide.impl.idea.codeInspection.ex.EditInspectionToolsSettingsAction;
 import consulo.language.content.FileIndexFacade;
 import consulo.language.editor.annotation.AnnotationHolder;
 import consulo.language.editor.annotation.Annotator;
+import consulo.language.editor.inspection.scheme.InspectionManager;
 import consulo.language.editor.inspection.scheme.InspectionProfile;
 import consulo.language.editor.inspection.scheme.InspectionProjectProfileManager;
 import consulo.language.editor.inspection.scheme.InspectionToolWrapper;
@@ -139,7 +139,7 @@ public final class PyCompatibilityInspectionAdvertiser implements Annotator {
                 newVersions.removeAll(state.versions);
                 state.versions.addAll(newVersions);
             });
-            EditInspectionToolsSettingsAction.editToolSettings(project, profile, true, shortName);
+            InspectionManager.getInstance(project).editInspectionSettings(profile, shortName);
         }
     }
 
@@ -194,7 +194,7 @@ public final class PyCompatibilityInspectionAdvertiser implements Annotator {
         if (tool != null) {
             // TODO consulo: InspectionProfileImpl.setToolEnabled(String, boolean) is internal, JB: profile.setToolEnabled(tool.getShortName(), true)
             profile.modifyProfile(model -> model.enableTool(tool.getShortName(), null, project));
-            EditInspectionToolsSettingsAction.editToolSettings(project, profile, true, getCompatibilityInspectionShortName());
+            InspectionManager.getInstance(project).editInspectionSettings(profile, getCompatibilityInspectionShortName());
         }
     }
 

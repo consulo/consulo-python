@@ -1,18 +1,24 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.psi.PyAnnotation;
 import com.jetbrains.python.psi.PyFile;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
 import consulo.codeEditor.FoldRegion;
 import consulo.document.Document;
+import consulo.html.language.HtmlFileType;
+import consulo.language.Language;
 import consulo.language.editor.TargetElementUtil;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
+import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import org.jspecify.annotations.Nullable;
@@ -24,26 +30,59 @@ import java.util.List;
  * Folds type annotations in Python code
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyHideTypeAnnotationsIntention", categories = "Python", fileExtensions = "py")
 public class PyHideTypeAnnotationsIntention extends PyBaseIntentionAction {
-    public PyHideTypeAnnotationsIntention() {
-        setText(PyLocalize.intnNameHideTypeAnnotations());
+    @Override
+    public String getId() {
+        return "python.PyHideTypeAnnotationsIntention";
     }
 
     @Override
-    public boolean isAvailable(Project project, @Nullable Editor editor, @Nullable PsiFile psiFile) {
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyHideTypeAnnotationsDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            HtmlFileType.INSTANCE,
+            PyLocalize.intentionPyHideTypeAnnotationsBefore(),
+            PyLocalize.intentionPyHideTypeAnnotationsAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameHideTypeAnnotations();
+    }
+
+    @Override
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile psiFile = context.file();
         if (!(psiFile instanceof PyFile)) {
-            return false;
+            return null;
         }
         if (editor == null) {
-            return false;
+            return null;
         }
         Document document = editor.getDocument();
         int offset = TargetElementUtil.adjustOffset(psiFile, document, editor.getCaretModel().getOffset());
         PsiElement element = PyUtil.findNonWhitespaceAtOffset(psiFile, offset);
         PyAnnotation annotation = PsiTreeUtil.getParentOfType(element, PyAnnotation.class);
-        setText(PyLocalize.intnHideTypeAnnotations());
-        return annotation != null;
+        return annotation != null
+            ? PyLocalize.intnHideTypeAnnotations()
+            : null;
     }
 
     @Override

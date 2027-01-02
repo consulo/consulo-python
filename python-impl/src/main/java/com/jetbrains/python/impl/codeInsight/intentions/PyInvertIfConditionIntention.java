@@ -2,6 +2,8 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.jetbrains.python.PyTokenTypes;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.codeInsight.controlflow.ScopeOwner;
 import com.jetbrains.python.impl.codeInsight.controlflow.ControlFlowCache;
 import com.jetbrains.python.impl.codeInsight.controlflow.PyControlFlow;
@@ -23,17 +25,20 @@ import com.jetbrains.python.psi.PyStatementListContainer;
 import com.jetbrains.python.psi.PyStatementPart;
 import com.jetbrains.python.psi.PyWhilePart;
 import com.jetbrains.python.psi.impl.PyPsiUtils;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
 import consulo.document.util.TextRange;
+import consulo.language.Language;
 import consulo.language.ast.ASTNode;
 import consulo.language.ast.TokenSet;
 import consulo.language.ast.TokenType;
 import consulo.language.controlFlow.ControlFlowUtil;
 import consulo.language.controlFlow.Instruction;
 import consulo.language.editor.inspection.SuppressionUtil;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.impl.psi.CodeEditUtil;
 import consulo.language.psi.PsiComment;
 import consulo.language.psi.PsiDocumentManager;
@@ -62,21 +67,50 @@ import static com.jetbrains.python.impl.codeInsight.ConditionUtil.isValidConditi
  */
 // TODO consulo: ModCommand API (PsiUpdateModCommandAction, ModPsiUpdater) missing, JB logic adapted to PsiElementBaseIntentionAction
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyInvertIfConditionIntention", categories = "Python", fileExtensions = "py")
-public class PyInvertIfConditionIntention extends PsiElementBaseIntentionAction {
+public class PyInvertIfConditionIntention extends ElementIntentionTool {
     private static final String PYLINT_COMMENT_PREFIX = "# pylint:";
 
     private static final TokenSet insignificantTokenSet = TokenSet.create(TokenType.WHITE_SPACE, PyTokenTypes.END_OF_LINE_COMMENT);
 
     @Override
-    public LocalizeValue getText() {
+    public String getId() {
+        return "python.PyInvertIfConditionIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyInvertIfConditionDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyInvertIfConditionBefore(),
+            PyLocalize.intentionPyInvertIfConditionAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
         return PyLocalize.intnInvertIfCondition();
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement element) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
         if (!(element.getContainingFile() instanceof PyFile)) {
-            return false;
+            return null;
         }
 
         PyConditionalExpression conditionalExpression = PsiTreeUtil.getParentOfType(element, PyConditionalExpression.class, false);
@@ -85,16 +119,16 @@ public class PyInvertIfConditionIntention extends PsiElementBaseIntentionAction 
             conditionalExpression.getCondition() != null &&
             conditionalExpression.getFalsePart() != null &&
             isValidConditionExpression(conditionalExpression.getCondition())) {
-            return true;
+            return getName();
         }
 
         PyIfStatement ifStatement = PsiTreeUtil.getParentOfType(element, PyIfStatement.class, false);
 
         if (ifStatement != null && ifStatement.getElifParts().length == 0 && isAvailableForIfStatement(element, ifStatement)) {
             PyExpression condition = ifStatement.getIfPart().getCondition();
-            return condition == null || isValidConditionExpression(condition);
+            return condition == null || isValidConditionExpression(condition) ? getName() : null;
         }
-        return false;
+        return null;
     }
 
 
@@ -141,7 +175,9 @@ public class PyInvertIfConditionIntention extends PsiElementBaseIntentionAction 
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement element) throws IncorrectOperationException {
+    protected void applyFix(IntentionContext context, PsiElement element) {
+        Project project = context.project();
+        Editor editor = context.editor();
         PsiFile file = element.getContainingFile();
         PyConditionalExpression conditionalExpression = PsiTreeUtil.getParentOfType(element, PyConditionalExpression.class, false);
         if (conditionalExpression != null) {

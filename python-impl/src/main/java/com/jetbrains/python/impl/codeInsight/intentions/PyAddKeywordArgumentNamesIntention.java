@@ -1,6 +1,8 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.psi.LanguageLevel;
 import com.jetbrains.python.psi.PyArgumentList;
 import com.jetbrains.python.psi.PyCallExpression;
@@ -13,13 +15,15 @@ import com.jetbrains.python.psi.PyStatement;
 import com.jetbrains.python.psi.resolve.PyResolveContext;
 import com.jetbrains.python.psi.types.PyCallableParameter;
 import com.jetbrains.python.psi.types.TypeEvalContext;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
-import consulo.language.util.IncorrectOperationException;
+import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import consulo.util.collection.ArrayUtil;
@@ -34,10 +38,39 @@ import java.util.Map;
 
 // TODO consulo: ModCommand API (PsiUpdateModCommandAction) missing, JB logic adapted to PsiElementBaseIntentionAction
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyAddKeywordArgumentNamesIntention", categories = "Python", fileExtensions = "py")
-public class PyAddKeywordArgumentNamesIntention extends PsiElementBaseIntentionAction {
-    public PyAddKeywordArgumentNamesIntention() {
-        setText(PyLocalize.intnNameAddKeywordArgumentNames());
+public class PyAddKeywordArgumentNamesIntention extends ElementIntentionTool {
+    @Override
+    public String getId() {
+        return "python.PyAddKeywordArgumentNamesIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyAddKeywordArgumentNamesDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyAddKeywordArgumentNamesBefore(),
+            PyLocalize.intentionPyAddKeywordArgumentNamesAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameAddKeywordArgumentNames();
     }
 
     private static boolean isElementApplicable(PyExpression element) {
@@ -63,35 +96,37 @@ public class PyAddKeywordArgumentNamesIntention extends PsiElementBaseIntentionA
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement leaf) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement leaf) {
+        Project project = context.project();
         PyExpression element = findElement(leaf);
         if (element == null) {
-            return false;
+            return null;
         }
         if (element instanceof PyKeywordArgument || element instanceof PyStarArgument) {
-            return false;
+            return null;
         }
 
         if (!(element.getParent() instanceof PyArgumentList argumentList)) {
-            return false;
+            return null;
         }
         PyExpression[] arguments = argumentList.getArguments();
         int caretArgIndex = ArrayUtil.indexOf(arguments, element);
         if (caretArgIndex < 0) {
-            return false;
+            return null;
         }
 
         List<Pair<PyExpression, String>> convertible = collectConvertibleArguments(argumentList, caretArgIndex, project);
         if (convertible == null || convertible.isEmpty()) {
-            return false;
+            return null;
         }
 
-        setText(PyLocalize.intnAddKeywordArgumentNames());
-        return true;
+        return PyLocalize.intnAddKeywordArgumentNames();
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement leaf) throws IncorrectOperationException {
+    protected void applyFix(IntentionContext context, PsiElement leaf) {
+        Project project = context.project();
         PyExpression element = findElement(leaf);
         if (element == null) {
             return;

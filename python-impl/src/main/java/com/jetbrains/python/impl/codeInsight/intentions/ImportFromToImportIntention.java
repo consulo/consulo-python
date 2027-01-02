@@ -2,6 +2,8 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.google.common.collect.Sets;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.PythonUiService;
 import com.jetbrains.python.impl.psi.types.PyModuleType;
 import com.jetbrains.python.psi.LanguageLevel;
@@ -18,11 +20,14 @@ import com.jetbrains.python.psi.PyStatement;
 import com.jetbrains.python.psi.PyTypedElement;
 import com.jetbrains.python.psi.impl.PyPsiUtils;
 import com.jetbrains.python.psi.types.TypeEvalContext;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
 import consulo.document.Document;
+import consulo.language.Language;
 import consulo.language.ast.ASTNode;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -56,8 +61,36 @@ import static com.jetbrains.python.impl.psi.PyUtil.sure;
  * </small>
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.ImportFromToImportIntention", categories = "Python", fileExtensions = "py")
 public final class ImportFromToImportIntention extends PyBaseIntentionAction {
+    @Override
+    public String getId() {
+        return "python.ImportFromToImportIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionImportFromToImportDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionImportFromToImportBefore(),
+            PyLocalize.intentionImportFromToImportAfter()
+        ));
+    }
+
     /**
      * This class exists to extract bunches of info we can't store in our stateless instance.
      * Instead, we store it per thread.
@@ -68,7 +101,7 @@ public final class ImportFromToImportIntention extends PyBaseIntentionAction {
         String myModuleName = null;
         int myRelativeLevel = 0;
 
-        public LocalizeValue getText() {
+        public LocalizeValue getName() {
             String name = myModuleName != null ? myModuleName : "...";
             if (myRelativeLevel > 0) {
                 String[] relative_names = getRelativeNames(false, this);
@@ -147,14 +180,18 @@ public final class ImportFromToImportIntention extends PyBaseIntentionAction {
         return dots;
     }
 
-    public ImportFromToImportIntention() {
-        setText(PyLocalize.intnNameConvertImportQualify());
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameConvertImportQualify();
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile psiFile = context.file();
         if (!(psiFile instanceof PyFile)) {
-            return false;
+            return null;
         }
 
         InfoHolder info = InfoHolder.collect(getElementFromEditor(editor, psiFile));
@@ -172,9 +209,9 @@ public final class ImportFromToImportIntention extends PyBaseIntentionAction {
                     PyPsiUtils.assertValid(ref);
                     if (ref != null) {
                         PsiElement target = ref.getReference().resolve();
-                        TypeEvalContext context = TypeEvalContext.codeAnalysis(psiFile.getProject(), psiFile);
-                        if (target instanceof PyTypedElement && context.getType((PyTypedElement)target) instanceof PyModuleType) {
-                            return false;
+                        TypeEvalContext typeContext = TypeEvalContext.codeAnalysis(psiFile.getProject(), psiFile);
+                        if (target instanceof PyTypedElement && typeContext.getType((PyTypedElement)target) instanceof PyModuleType) {
+                            return null;
                         }
                     }
                 }
@@ -184,10 +221,9 @@ public final class ImportFromToImportIntention extends PyBaseIntentionAction {
             info.myModuleName = PyPsiUtils.toPath(info.myModuleReference);
         }
         if (info.myModuleReference != null && info.myFromImportStatement != null) {
-            setText(info.getText());
-            return true;
+            return info.getName();
         }
-        return false;
+        return null;
     }
 
     /**

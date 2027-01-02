@@ -2,6 +2,8 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.jetbrains.python.PyNames;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.psi.LanguageLevel;
 import com.jetbrains.python.psi.PyCallExpression;
@@ -17,9 +19,12 @@ import com.jetbrains.python.psi.PyQualifiedExpression;
 import com.jetbrains.python.psi.PyReferenceExpression;
 import com.jetbrains.python.psi.PyStringLiteralExpression;
 import com.jetbrains.python.psi.PySubscriptionExpression;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.Language;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.SyntaxTraverser;
@@ -60,19 +65,49 @@ import java.util.Set;
  *
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.ConvertVariadicParamIntention", categories = "Python", fileExtensions = "py")
 public final class ConvertVariadicParamIntention extends PyBaseIntentionAction {
+    @Override
+    public String getId() {
+        return "python.ConvertVariadicParamIntention";
+    }
 
     @Override
-    public LocalizeValue getText() {
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionConvertVariadicParamDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionConvertVariadicParamBefore(),
+            PyLocalize.intentionConvertVariadicParamAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
         return PyLocalize.intnConvertVariadicParam();
     }
 
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile psiFile = context.file();
         if (!(psiFile instanceof PyFile)) {
-            return false;
+            return null;
         }
 
         PsiElement element = psiFile.findElementAt(editor.getCaretModel().getOffset());
@@ -80,19 +115,19 @@ public final class ConvertVariadicParamIntention extends PyBaseIntentionAction {
 
         if (function != null) {
             if (LanguageLevel.forElement(function).isPython2() && function.getParameterList().hasPositionalContainer()) {
-                return false;
+                return null;
             }
 
             Usages usages = findKeywordContainerUsages(function, false);
 
             if (usages.hasMoreReferences) {
 
-                return false;
+                return null;
 
             }
             boolean caretInParameterList = PsiTreeUtil.isAncestor(function.getParameterList(), element, true);
             if (caretInParameterList && ContainerUtil.exists(usages.names.values(), n -> !n.unableToHasDefaultValue)) {
-                return true;
+                return getName();
             }
 
             for (Map.Entry<String, DefaultValue> nameAndValue : usages.names.entrySet()) {
@@ -102,12 +137,12 @@ public final class ConvertVariadicParamIntention extends PyBaseIntentionAction {
                 String name = nameAndValue.getKey();
                 if (ContainerUtil.exists(usages.calls.get(name), c -> PsiTreeUtil.isAncestor(c, element, true)) ||
                         ContainerUtil.exists(usages.subscriptions.get(name), s -> PsiTreeUtil.isAncestor(s, element, true))) {
-                    return true;
+                    return getName();
                 }
             }
         }
 
-        return false;
+        return null;
     }
 
     private static @Nullable PyParameter getKeywordContainer(PyParameterList parameterList) {

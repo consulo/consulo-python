@@ -15,49 +15,37 @@
  */
 package com.jetbrains.python.impl.inspections.quickfix;
 
-import consulo.codeEditor.Editor;
 import consulo.document.Document;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.intention.HighPriorityAction;
-import consulo.language.editor.intention.IntentionAction;
 import consulo.language.psi.PsiFile;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 
 /**
  * @author yole
  */
-public class RemoveTrailingBlankLinesFix implements LocalQuickFix, IntentionAction, HighPriorityAction {
+public class RemoveTrailingBlankLinesFix implements LocalQuickFix, HighPriorityAction {
     @Override
-    public LocalizeValue getText() {
+    public LocalizeValue getName() {
         return LocalizeValue.localizeTODO("Remove trailing blank lines");
     }
 
     @Override
-    public LocalizeValue getName() {
-        return getText();
-    }
-
-    @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile file) {
+    public boolean isAvailable(ProblemDescriptor descriptor) {
         return true;
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiFile file) throws IncorrectOperationException {
+    public void applyFix(Project project, ProblemDescriptor descriptor) {
+        PsiFile file = descriptor.getFile();
         removeTrailingBlankLines(file);
     }
 
     @Override
     public boolean startInWriteAction() {
         return true;
-    }
-
-    @Override
-    public void applyFix(Project project, ProblemDescriptor descriptor) {
-        removeTrailingBlankLines(descriptor.getPsiElement().getContainingFile());
     }
 
     private static void removeTrailingBlankLines(PsiFile file) {

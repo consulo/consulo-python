@@ -6,20 +6,18 @@ import com.jetbrains.python.psi.PyElementGenerator;
 import com.jetbrains.python.psi.PyPassStatement;
 import com.jetbrains.python.psi.PyReturnStatement;
 import com.jetbrains.python.psi.PyStatement;
-import consulo.codeEditor.Editor;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
+import consulo.language.editor.inspection.LocalQuickFixOnPsiElement;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Appends missing `return None`, and transforms `return` into `return None`.
  */
-// Consulo: JB PsiUpdateModCommandAction is expressed as LocalQuickFixAndIntentionActionOnPsiElement
-public class PyMakeReturnExplicitFix extends LocalQuickFixAndIntentionActionOnPsiElement {
+// Consulo: JB PsiUpdateModCommandAction is expressed as LocalQuickFixOnPsiElement
+public class PyMakeReturnExplicitFix extends LocalQuickFixOnPsiElement {
     public PyMakeReturnExplicitFix(PyStatement statement) {
         super(statement);
     }
@@ -35,7 +33,7 @@ public class PyMakeReturnExplicitFix extends LocalQuickFixAndIntentionActionOnPs
     }
 
     @Override
-    public void invoke(Project project, PsiFile file, @Nullable Editor editor, PsiElement startElement, PsiElement endElement) {
+    public void invoke(Project project, PsiFile file, PsiElement startElement, PsiElement endElement) {
         PyStatement element = (PyStatement)startElement;
         PyElementGenerator elementGenerator = PyElementGenerator.getInstance(element.getProject());
         LanguageLevel languageLevel = LanguageLevel.forElement(element);

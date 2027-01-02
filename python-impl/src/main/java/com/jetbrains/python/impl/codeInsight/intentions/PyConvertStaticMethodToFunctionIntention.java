@@ -2,6 +2,8 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.jetbrains.python.PyNames;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.codeInsight.PyPsiIndexUtil;
 import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.psi.PyClass;
@@ -10,9 +12,12 @@ import com.jetbrains.python.psi.PyDecoratorList;
 import com.jetbrains.python.psi.PyFile;
 import com.jetbrains.python.psi.PyFunction;
 import com.jetbrains.python.psi.PyReferenceExpression;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.Language;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -22,40 +27,71 @@ import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import consulo.usage.UsageInfo;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyConvertStaticMethodToFunctionIntention", categories = "Python", fileExtensions = "py")
 public final class PyConvertStaticMethodToFunctionIntention extends PyBaseIntentionAction {
+    @Override
+    public String getId() {
+        return "python.PyConvertStaticMethodToFunctionIntention";
+    }
 
     @Override
-    public LocalizeValue getText() {
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyConvertStaticMethodToFunctionDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyConvertStaticMethodToFunctionBefore(),
+            PyLocalize.intentionPyConvertStaticMethodToFunctionAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
         return PyLocalize.intnConvertStaticMethodToFunction();
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile psiFile = context.file();
         if (!(psiFile instanceof PyFile)) {
-            return false;
+            return null;
         }
         PsiElement element = PyUtil.findNonWhitespaceAtOffset(psiFile, editor.getCaretModel().getOffset());
         PyFunction function = PsiTreeUtil.getParentOfType(element, PyFunction.class);
         if (function == null) {
-            return false;
+            return null;
         }
         PyClass containingClass = function.getContainingClass();
         if (containingClass == null) {
-            return false;
+            return null;
         }
         PyDecoratorList decoratorList = function.getDecoratorList();
         if (decoratorList != null) {
             PyDecorator staticMethod = decoratorList.findDecorator(PyNames.STATICMETHOD);
             if (staticMethod != null) {
-                return true;
+                return getName();
             }
         }
-        return false;
+        return null;
     }
 
     @Override
@@ -91,7 +127,7 @@ public final class PyConvertStaticMethodToFunctionIntention extends PyBaseIntent
     }
 
     @Override
-    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+    protected IntentionPreviewInfo generatePreview(IntentionContext previewContext) {
         return IntentionPreviewInfo.EMPTY;
     }
 }

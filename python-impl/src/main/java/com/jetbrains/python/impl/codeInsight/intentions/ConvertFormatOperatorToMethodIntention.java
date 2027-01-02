@@ -2,6 +2,8 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.jetbrains.python.PyTokenTypes;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.PyStringFormatParser;
 import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.impl.psi.impl.PyBuiltinCache;
@@ -22,11 +24,14 @@ import com.jetbrains.python.psi.impl.PyPsiUtils;
 import com.jetbrains.python.psi.types.PyClassType;
 import com.jetbrains.python.psi.types.PyType;
 import com.jetbrains.python.psi.types.TypeEvalContext;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
 import consulo.document.util.TextRange;
+import consulo.language.Language;
 import consulo.language.ast.ASTNode;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiWhiteSpace;
@@ -51,11 +56,40 @@ import static com.jetbrains.python.impl.psi.PyUtil.sure;
  * <br/>
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.ConvertFormatOperatorToMethodIntention", categories = "Python", fileExtensions = "py")
 public final class ConvertFormatOperatorToMethodIntention extends PyBaseIntentionAction {
 
     private static final Pattern FORMAT_PATTERN =
             Pattern.compile("%(?:\\((\\w+)\\))?([-#0+ ]*)((?:\\*|\\d+)?(?:\\.(?:\\*|\\d+))?)?[hlL]?([diouxXeEfFgGcrs%])");
+
+    @Override
+    public String getId() {
+        return "python.ConvertFormatOperatorToMethodIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionConvertFormatOperatorToMethodDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionConvertFormatOperatorToMethodBefore(),
+            PyLocalize.intentionConvertFormatOperatorToMethodAfter()
+        ));
+    }
+
     // groups: %:ignored,     1:key      2:mods    3:width-and---preci.sion            x:len  4: conversion-type
 
     private static final Pattern BRACE_PATTERN = Pattern.compile("(\\{|\\})");
@@ -246,25 +280,29 @@ public final class ConvertFormatOperatorToMethodIntention extends PyBaseIntentio
         return where.indexOf(what) >= 0;
     }
 
-    public ConvertFormatOperatorToMethodIntention() {
-        setText(PyLocalize.intnFormatOperatorToMethod());
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnFormatOperatorToMethod();
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile psiFile = context.file();
         if (!(psiFile instanceof PyFile)) {
-            return false;
+            return null;
         }
 
         PyBinaryExpression binaryExpression =
                 PsiTreeUtil.getParentOfType(psiFile.findElementAt(editor.getCaretModel().getOffset()), PyBinaryExpression.class, false);
         if (binaryExpression == null) {
-            return false;
+            return null;
         }
         if (binaryExpression.getLeftExpression() instanceof PyStringLiteralExpression str &&
                 binaryExpression.getOperator() == PyTokenTypes.PERC) {
             if ((!str.getText().isEmpty() && Character.toUpperCase(str.getText().charAt(0)) == 'B')) {
-                return false;
+                return null;
             }
 
             List<PyStringFormatParser.SubstitutionChunk> chunks =
@@ -272,14 +310,13 @@ public final class ConvertFormatOperatorToMethodIntention extends PyBaseIntentio
 
             for (PyStringFormatParser.SubstitutionChunk chunk : chunks) {
                 if ("*".equals(chunk.getWidth()) || "*".equals(chunk.getPrecision())) {
-                    return false;
+                    return null;
                 }
             }
 
-            setText(PyLocalize.intnReplaceWithMethod());
-            return true;
+            return PyLocalize.intnReplaceWithMethod();
         }
-        return false;
+        return null;
     }
 
     @Override

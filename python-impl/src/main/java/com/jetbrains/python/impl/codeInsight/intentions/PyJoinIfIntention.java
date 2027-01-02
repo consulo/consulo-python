@@ -1,6 +1,8 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.refactoring.PyReplaceExpressionUtil;
 import com.jetbrains.python.psi.LanguageLevel;
 import com.jetbrains.python.psi.PyBinaryExpression;
@@ -9,17 +11,18 @@ import com.jetbrains.python.psi.PyExpression;
 import com.jetbrains.python.psi.PyIfStatement;
 import com.jetbrains.python.psi.PyStatement;
 import com.jetbrains.python.psi.PyStatementList;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiComment;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
-import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import consulo.util.collection.ArrayUtil;
 import consulo.util.collection.ContainerUtil;
@@ -42,10 +45,39 @@ import static com.jetbrains.python.impl.psi.PyUtil.as;
  */
 // TODO consulo: ModCommand API (PsiUpdateModCommandAction) missing, JB logic adapted to PsiElementBaseIntentionAction
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyJoinIfIntention", categories = "Python", fileExtensions = "py")
-public final class PyJoinIfIntention extends PsiElementBaseIntentionAction {
-    public PyJoinIfIntention() {
-        setText(PyLocalize.intnNameJoinIf());
+public final class PyJoinIfIntention extends ElementIntentionTool {
+    @Override
+    public String getId() {
+        return "python.PyJoinIfIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyJoinIfDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyJoinIfBefore(),
+            PyLocalize.intentionPyJoinIfAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameJoinIf();
     }
 
     private static @Nullable PyIfStatement findElement(PsiElement leaf) {
@@ -63,21 +95,22 @@ public final class PyJoinIfIntention extends PsiElementBaseIntentionAction {
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement leaf) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement leaf) {
         PyIfStatement element = findElement(leaf);
         if (element == null) {
-            return false;
+            return null;
         }
         LocalizeValue text = getPresentation(element);
         if (text == null) {
-            return false;
+            return null;
         }
-        setText(text);
-        return true;
+        return text;
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement leaf) throws IncorrectOperationException {
+    protected void applyFix(IntentionContext context, PsiElement leaf) {
+        Editor editor = context.editor();
         PyIfStatement element = findElement(leaf);
         if (element == null) {
             return;

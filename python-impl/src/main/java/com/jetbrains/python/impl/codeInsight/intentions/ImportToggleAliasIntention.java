@@ -3,6 +3,8 @@ package com.jetbrains.python.impl.codeInsight.intentions;
 
 
 import com.jetbrains.python.PyNames;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.codeInsight.controlflow.ScopeOwner;
 import com.jetbrains.python.impl.PythonUiService;
 import com.jetbrains.python.impl.psi.PyUtil;
@@ -17,12 +19,15 @@ import com.jetbrains.python.psi.PyReferenceExpression;
 import com.jetbrains.python.psi.PyStringLiteralExpression;
 import com.jetbrains.python.psi.PyTargetExpression;
 import com.jetbrains.python.psi.impl.PyPsiUtils;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.WriteAction;
 import consulo.codeEditor.Editor;
 import consulo.document.util.TextRange;
+import consulo.language.Language;
 import consulo.language.ast.ASTNode;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.inject.InjectedLanguageManager;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -49,8 +54,36 @@ import static com.jetbrains.python.impl.psi.PyUtil.sure;
  * Adds an alias to "import foo" or "from foo import bar" import elements, or removes it if it's already present.
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.ImportToggleAliasIntention", categories = "Python", fileExtensions = "py")
 public final class ImportToggleAliasIntention extends PyBaseIntentionAction {
+    @Override
+    public String getId() {
+        return "python.ImportToggleAliasIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionImportToggleAliasDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionImportToggleAliasBefore(),
+            PyLocalize.intentionImportToggleAliasAfter()
+        ));
+    }
+
     private static class IntentionState {
         private PyImportElement myImportElement;
         private PyFromImportStatement myFromImportStatement;
@@ -96,7 +129,7 @@ public final class ImportToggleAliasIntention extends PyBaseIntentionAction {
             return true;
         }
 
-        public LocalizeValue getText() {
+        public LocalizeValue getName() {
             LocalizeValue add_name = PyLocalize.intnAddImportAlias();
             if (myImportElement != null) {
                 PyReferenceExpression refex = myImportElement.getImportReferenceExpression();
@@ -108,19 +141,22 @@ public final class ImportToggleAliasIntention extends PyBaseIntentionAction {
         }
     }
 
-    public ImportToggleAliasIntention() {
-        setText(PyLocalize.intnNameToggleImportAlias());
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameToggleImportAlias();
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile psiFile = context.file();
         if (!(psiFile instanceof PyFile)) {
-            return false;
+            return null;
         }
 
         IntentionState state = IntentionState.fromContext(editor, psiFile);
-        setText(state.getText());
-        return state.isAvailable();
+        return state.isAvailable() ? state.getName() : null;
     }
 
     @Override

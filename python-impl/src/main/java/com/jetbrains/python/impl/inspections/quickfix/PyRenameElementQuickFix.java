@@ -6,8 +6,8 @@ import com.jetbrains.python.psi.PyNamedParameter;
 import com.jetbrains.python.psi.PyTargetExpression;
 import consulo.codeEditor.Editor;
 import consulo.content.scope.SearchScope;
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement;
 import consulo.language.editor.inspection.LocalQuickFix;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
 import consulo.language.editor.refactoring.rename.PsiElementRenameHandler;
 import consulo.language.editor.refactoring.rename.inplace.VariableInplaceRenamer;
 import consulo.language.psi.PsiElement;
@@ -24,7 +24,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * @see consulo.language.editor.util.PsiEditorUtil#findEditor
  */
-public class PyRenameElementQuickFix extends LocalQuickFixAndIntentionActionOnPsiElement implements LocalQuickFix {
+public class PyRenameElementQuickFix extends EditorQuickFixOnPsiElement {
 
     public PyRenameElementQuickFix(@Nullable PsiElement element) {
         super(element);

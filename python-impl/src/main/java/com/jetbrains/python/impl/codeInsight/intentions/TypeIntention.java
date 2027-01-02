@@ -14,14 +14,16 @@ import com.jetbrains.python.psi.PyReferenceExpression;
 import com.jetbrains.python.psi.PyTargetExpression;
 import com.jetbrains.python.psi.resolve.PyResolveContext;
 import com.jetbrains.python.psi.types.TypeEvalContext;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.codeEditor.Editor;
 import consulo.language.ast.ASTNode;
 import consulo.language.editor.TargetElementUtil;
+import consulo.language.editor.intention.IntentionContext;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
+import consulo.localize.LocalizeValue;
 import consulo.module.content.ProjectFileIndex;
-import consulo.project.Project;
 import consulo.util.collection.ContainerUtil;
 import consulo.virtualFileSystem.VirtualFile;
 import one.util.streamex.StreamEx;
@@ -38,20 +40,20 @@ import java.util.function.Predicate;
 public abstract class TypeIntention extends PyBaseIntentionAction {
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile psiFile = context.file();
         if (!(psiFile instanceof PyFile) || psiFile instanceof PyDoctestFile) {
-            return false;
+            return null;
         }
-        updateText(false);
-
         if (findOnlySuitableParameter(editor, psiFile) != null) {
-            return true;
+            return getText(false);
         }
         if (findOnlySuitableFunction(editor, psiFile) != null) {
-            updateText(true);
-            return true;
+            return getText(true);
         }
-        return false;
+        return null;
     }
 
     protected final @Nullable PyFunction findOnlySuitableFunction(Editor editor, PsiFile file) {
@@ -99,7 +101,7 @@ public abstract class TypeIntention extends PyBaseIntentionAction {
         return PyUtil.findNonWhitespaceAtOffset(file, offset);
     }
 
-    protected abstract void updateText(boolean isReturn);
+    protected abstract LocalizeValue getText(boolean isReturn);
 
     protected abstract boolean isParamTypeDefined(PyNamedParameter parameter);
 

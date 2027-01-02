@@ -1,6 +1,8 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.psi.LanguageLevel;
 import com.jetbrains.python.psi.PyArgumentList;
 import com.jetbrains.python.psi.PyCallExpression;
@@ -14,13 +16,15 @@ import com.jetbrains.python.psi.resolve.PyResolveContext;
 import com.jetbrains.python.psi.types.PyCallableParameter;
 import com.jetbrains.python.psi.types.PyCallableType;
 import com.jetbrains.python.psi.types.TypeEvalContext;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
-import consulo.language.util.IncorrectOperationException;
+import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import consulo.util.collection.ContainerUtil;
@@ -35,10 +39,39 @@ import java.util.Set;
 
 // TODO consulo: ModCommand API (PsiUpdateModCommandAction) missing, JB logic adapted to PsiElementBaseIntentionAction
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyRemoveKeywordArgumentNamesIntention", categories = "Python", fileExtensions = "py")
-public class PyRemoveKeywordArgumentNamesIntention extends PsiElementBaseIntentionAction {
-    public PyRemoveKeywordArgumentNamesIntention() {
-        setText(PyLocalize.intnNameRemoveKeywordArgumentNames());
+public class PyRemoveKeywordArgumentNamesIntention extends ElementIntentionTool {
+    @Override
+    public String getId() {
+        return "python.PyRemoveKeywordArgumentNamesIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyRemoveKeywordArgumentNamesDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyRemoveKeywordArgumentNamesBefore(),
+            PyLocalize.intentionPyRemoveKeywordArgumentNamesAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameRemoveKeywordArgumentNames();
     }
 
     private static boolean isElementApplicable(PyKeywordArgument element) {
@@ -64,21 +97,23 @@ public class PyRemoveKeywordArgumentNamesIntention extends PsiElementBaseIntenti
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement leaf) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement leaf) {
+        Project project = context.project();
         PyKeywordArgument element = findElement(leaf);
         if (element == null) {
-            return false;
+            return null;
         }
         Set<PyKeywordArgument> convertible = collectConvertibleArguments(element, project);
         if (convertible == null || convertible.isEmpty()) {
-            return false;
+            return null;
         }
-        setText(PyLocalize.intnRemoveKeywordArgumentNames());
-        return true;
+        return PyLocalize.intnRemoveKeywordArgumentNames();
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement leaf) throws IncorrectOperationException {
+    protected void applyFix(IntentionContext context, PsiElement leaf) {
+        Project project = context.project();
         PyKeywordArgument element = findElement(leaf);
         if (element == null) {
             return;

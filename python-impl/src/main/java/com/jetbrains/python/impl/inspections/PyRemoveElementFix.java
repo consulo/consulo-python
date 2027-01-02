@@ -3,17 +3,15 @@ package com.jetbrains.python.impl.inspections;
 
 import com.jetbrains.python.psi.PyElement;
 import com.jetbrains.python.psi.PyPattern;
-import consulo.codeEditor.Editor;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
+import consulo.language.editor.inspection.LocalQuickFixOnPsiElement;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
-import org.jspecify.annotations.Nullable;
 
 // JB declares this class in PyPatternInspection.kt; ModCommand PsiUpdateModCommandAction is not available in Consulo
-public class PyRemoveElementFix extends LocalQuickFixAndIntentionActionOnPsiElement {
+public class PyRemoveElementFix extends LocalQuickFixOnPsiElement {
     private final boolean myIsPattern;
 
     public PyRemoveElementFix(PyElement element) {
@@ -27,7 +25,7 @@ public class PyRemoveElementFix extends LocalQuickFixAndIntentionActionOnPsiElem
     }
 
     @Override
-    public void invoke(Project project, PsiFile file, @Nullable Editor editor, PsiElement startElement, PsiElement endElement) {
+    public void invoke(Project project, PsiFile file, PsiElement startElement, PsiElement endElement) {
         startElement.delete();
     }
 }

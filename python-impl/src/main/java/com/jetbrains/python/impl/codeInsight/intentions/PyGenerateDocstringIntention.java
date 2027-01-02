@@ -1,11 +1,12 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.documentation.PyDocumentationSettings;
 import com.jetbrains.python.documentation.docstrings.DocStringFormat;
 import com.jetbrains.python.documentation.docstrings.DocStringParser;
 import com.jetbrains.python.impl.PythonUiService;
-import com.jetbrains.python.impl.documentation.docstrings.DocStringUtil;
 import com.jetbrains.python.impl.documentation.docstrings.PyDocstringGenerator;
 import com.jetbrains.python.impl.documentation.doctest.PyDoctestFile;
 import com.jetbrains.python.impl.inspections.quickfix.DocstringQuickFix;
@@ -14,7 +15,9 @@ import com.jetbrains.python.psi.*;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.Language;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -35,50 +38,71 @@ import java.util.List;
  * @author catherine
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyGenerateDocstringIntention", categories = "Python", fileExtensions = "py")
 public final class PyGenerateDocstringIntention extends PyBaseIntentionAction {
-    private LocalizeValue myText = LocalizeValue.empty();
+    @Override
+    public String getId() {
+        return "python.PyGenerateDocstringIntention";
+    }
 
     @Override
-    public LocalizeValue getText() {
-        return myText;
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyGenerateDocstringDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyGenerateDocstringBefore(),
+            PyLocalize.intentionPyGenerateDocstringAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameInsertDocstringStub();
     }
 
     @Override
     @RequiredReadAction
-    public boolean isAvailable(Project project, Editor editor, PsiFile file) {
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile file = context.file();
         if (!(file instanceof PyFile) || file instanceof PyDoctestFile) {
-            return false;
+            return null;
         }
         PsiElement elementAt = PyUtil.findNonWhitespaceAtOffset(file, editor.getCaretModel().getOffset());
         if (elementAt == null) {
-            return false;
+            return null;
         }
         PyFunction function = PsiTreeUtil.getParentOfType(elementAt, PyFunction.class);
         PyStatementList statementList = PsiTreeUtil.getParentOfType(elementAt, PyStatementList.class, false, PyFunction.class);
         if (function == null || statementList != null) {
-            return false;
+            return null;
         }
         if (!elementAt.equals(function.getNameNode())) {
-            return false;
+            return null;
         }
-        return isAvailableForFunction(function);
+        return getTextFor(function);
     }
 
-    private boolean isAvailableForFunction(PyFunction function) {
-        if (function.getDocStringValue() != null) {
-            if (PyDocstringGenerator.forDocStringOwner(function).withInferredParameters(false).hasParametersToAdd()) {
-                myText = PyLocalize.intnAddParametersToDocstring();
-                return true;
-            }
-            else {
-                return false;
-            }
+    private static @Nullable LocalizeValue getTextFor(PyFunction function) {
+        if (function.getDocStringValue() == null) {
+            return PyLocalize.intnInsertDocstringStub();
         }
-        else {
-            myText = PyLocalize.intnInsertDocstringStub();
-            return true;
-        }
+        return PyDocstringGenerator.forDocStringOwner(function).withInferredParameters(false).hasParametersToAdd()
+            ? PyLocalize.intnAddParametersToDocstring()
+            : null;
     }
 
     @Override
@@ -137,12 +161,12 @@ public final class PyGenerateDocstringIntention extends PyBaseIntentionAction {
 
     @Override
     @RequiredReadAction
-    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+    protected IntentionPreviewInfo generatePreview(IntentionContext previewContext) {
         // with the plain format the intention asks for another one and changes the settings
-        Module module = DocStringParser.getModuleForElement(psiFile);
-        if (module == null || PyDocumentationSettings.getInstance(module).isPlain(psiFile)) {
+        Module module = DocStringParser.getModuleForElement(previewContext.file());
+        if (module == null || PyDocumentationSettings.getInstance(module).isPlain(previewContext.file())) {
             return IntentionPreviewInfo.EMPTY;
         }
-        return super.generatePreview(project, editor, psiFile);
+        return super.generatePreview(previewContext);
     }
 }

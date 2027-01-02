@@ -14,11 +14,10 @@ import com.jetbrains.python.psi.PyPrefixExpression;
 import com.jetbrains.python.psi.PySetCompExpression;
 import com.jetbrains.python.psi.PyWithStatement;
 import com.jetbrains.python.validation.PyAnnotationHolder;
-import consulo.codeEditor.Editor;
 import consulo.language.ast.ASTNode;
 import consulo.language.editor.annotation.AnnotationBuilder;
 import consulo.language.editor.annotation.HighlightSeverity;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
+import consulo.language.editor.inspection.LocalQuickFixOnPsiElement;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.localize.LocalizeValue;
@@ -134,13 +133,13 @@ public final class PyAsyncAwaitAnnotatorVisitor extends PyElementVisitor {
     }
 
     // JB: PsiUpdateModCommandAction<PyFunction> (ModCommand API is not available in Consulo)
-    private static class ConvertIntoAsyncFunctionFix extends LocalQuickFixAndIntentionActionOnPsiElement {
+    private static class ConvertIntoAsyncFunctionFix extends LocalQuickFixOnPsiElement {
         protected ConvertIntoAsyncFunctionFix(PyFunction element) {
             super(element);
         }
 
         @Override
-        public void invoke(Project project, PsiFile file, @Nullable Editor editor, PsiElement startElement, PsiElement endElement) {
+        public void invoke(Project project, PsiFile file, PsiElement startElement, PsiElement endElement) {
             PyFunction element = (PyFunction)startElement;
             ASTNode defKeyword = element.getNode().findChildByType(PyTokenTypes.DEF_KEYWORD);
             element.getNode().addLeaf(PyTokenTypes.ASYNC_KEYWORD, "async ", defKeyword);

@@ -14,13 +14,13 @@ import com.jetbrains.python.psi.PySetLiteralExpression;
 import com.jetbrains.python.psi.PyTupleExpression;
 import com.jetbrains.python.psi.impl.PyPsiUtils;
 import com.jetbrains.python.psi.types.TypeEvalContext;
-import consulo.codeEditor.Editor;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.document.util.TextRange;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
@@ -32,7 +32,7 @@ import static com.jetbrains.python.impl.psi.PyUtil.as;
  * @author Mikhail Golubev
  */
 // TODO consulo: ModCommand API (PsiUpdateModCommandAction) missing, JB logic adapted to PsiElementBaseIntentionAction
-public abstract class PyBaseConvertCollectionLiteralIntention extends PsiElementBaseIntentionAction {
+public abstract class PyBaseConvertCollectionLiteralIntention extends ElementIntentionTool {
     private final Class<? extends PySequenceExpression> myTargetCollectionClass;
     private final String myTargetCollectionName;
     private final String myRightBrace;
@@ -45,17 +45,17 @@ public abstract class PyBaseConvertCollectionLiteralIntention extends PsiElement
         myTargetCollectionName = targetCollectionName;
         myLeftBrace = leftBrace;
         myRightBrace = rightBrace;
-        setText(PyLocalize.intnNameConvertCollectionLiteral(myTargetCollectionName));
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement element) {
-        LocalizeValue text = getPresentation(element);
-        if (text == null) {
-            return false;
-        }
-        setText(text);
-        return true;
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameConvertCollectionLiteral(myTargetCollectionName);
+    }
+
+    @Override
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
+        return getPresentation(element);
     }
 
     private @Nullable LocalizeValue getPresentation(PsiElement element) {
@@ -89,7 +89,8 @@ public abstract class PyBaseConvertCollectionLiteralIntention extends PsiElement
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement element) throws IncorrectOperationException {
+    protected void applyFix(IntentionContext context, PsiElement element) {
+        Project project = context.project();
         PySequenceExpression literal = findCollectionLiteralUnderElement(element);
         assert literal != null;
 

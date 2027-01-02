@@ -2,6 +2,7 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.google.common.base.Preconditions;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.documentation.docstrings.DocStringFormat;
 import com.jetbrains.python.impl.codeInsight.intentions.PyTypeHintGenerationUtil.AnnotationInfo;
 import com.jetbrains.python.impl.documentation.docstrings.DocStringUtil;
@@ -15,19 +16,24 @@ import com.jetbrains.python.toolbox.Substring;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.WriteAction;
 import consulo.codeEditor.Editor;
+import consulo.html.language.HtmlFileType;
+import consulo.language.Language;
 import consulo.language.editor.FileModificationService;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.editor.template.TemplateBuilder;
 import consulo.language.editor.template.TemplateBuilderFactory;
 import consulo.language.editor.util.PsiEditorUtil;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
 import consulo.language.util.IncorrectOperationException;
+import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import consulo.util.lang.StringUtil;
 import consulo.virtualFileSystem.VirtualFile;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * User: ktisha
@@ -35,10 +41,39 @@ import org.jspecify.annotations.Nullable;
  * Helps to specify type
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.SpecifyTypeInDocstringIntention", categories = "Python", fileExtensions = "py")
 public final class SpecifyTypeInDocstringIntention extends TypeIntention {
-    public SpecifyTypeInDocstringIntention() {
-        setText(PyLocalize.intnNameSpecifyTypeInDocstring());
+    @Override
+    public String getId() {
+        return "python.SpecifyTypeInDocstringIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionSpecifyTypeInDocstringDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            HtmlFileType.INSTANCE,
+            PyLocalize.intentionSpecifyTypeInDocstringBefore(),
+            PyLocalize.intentionSpecifyTypeInDocstringAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameSpecifyTypeInDocstring();
     }
 
     @Override
@@ -90,8 +125,8 @@ public final class SpecifyTypeInDocstringIntention extends TypeIntention {
     }
 
     @Override
-    protected void updateText(boolean isReturn) {
-        setText(isReturn ? PyLocalize.intnSpecifyReturnTypeInDocstring() : PyLocalize.intnSpecifyTypeInDocstring());
+    protected LocalizeValue getText(boolean isReturn) {
+        return isReturn ? PyLocalize.intnSpecifyReturnTypeInDocstring() : PyLocalize.intnSpecifyTypeInDocstring();
     }
 
     @Override

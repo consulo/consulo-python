@@ -30,7 +30,6 @@ import com.jetbrains.python.psi.PyParameter;
 import com.jetbrains.python.psi.impl.PyPsiUtils;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.ApplicationProperties;
-import consulo.codeEditor.Editor;
 import consulo.codeEditor.PersistentEditorSettings;
 import consulo.content.bundle.Sdk;
 import consulo.document.Document;
@@ -45,17 +44,16 @@ import consulo.language.editor.annotation.AnnotationBuilder;
 import consulo.language.editor.annotation.AnnotationHolder;
 import consulo.language.editor.annotation.ExternalAnnotator;
 import consulo.language.editor.annotation.HighlightSeverity;
+import consulo.language.editor.inspection.LocalQuickFix;
+import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.inspection.scheme.InspectionProfile;
 import consulo.language.editor.inspection.scheme.InspectionProjectProfileManager;
-import consulo.language.editor.intention.IntentionAction;
-import consulo.language.editor.intention.SyntheticIntentionAction;
 import consulo.language.editor.rawHighlight.HighlightDisplayKey;
 import consulo.language.editor.rawHighlight.HighlightDisplayLevel;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiWhiteSpace;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.logging.Logger;
 import consulo.project.Project;
@@ -304,7 +302,7 @@ public final class Pep8ExternalAnnotator extends ExternalAnnotator<Pep8ExternalA
 
                 final String message = "PEP 8: " + problem.myCode + " " + problem.myDescription;
                 HighlightSeverity severity = annotationResult.level.getSeverity();
-                IntentionAction fix;
+                LocalQuickFix fix;
                 boolean universal;
                 if (problem.myCode.equals("E401")) {
                     fix = new OptimizeImportsQuickFix();
@@ -452,7 +450,7 @@ public final class Pep8ExternalAnnotator extends ExternalAnnotator<Pep8ExternalA
         return null;
     }
 
-    private static class IgnoreErrorFix implements SyntheticIntentionAction {
+    private static class IgnoreErrorFix implements LocalQuickFix {
         private final String myCode;
 
         IgnoreErrorFix(String code) {
@@ -460,17 +458,18 @@ public final class Pep8ExternalAnnotator extends ExternalAnnotator<Pep8ExternalA
         }
 
         @Override
-        public LocalizeValue getText() {
+        public LocalizeValue getName() {
             return PyLocalize.annIgnoreErrorsLikeThis();
         }
 
         @Override
-        public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+        public boolean isAvailable(ProblemDescriptor descriptor) {
             return true;
         }
 
         @Override
-        public void invoke(Project project, Editor editor, final PsiFile psiFile) throws IncorrectOperationException {
+        public void applyFix(Project project, ProblemDescriptor descriptor) {
+            PsiFile psiFile = descriptor.getFile();
             // Consulo: the inspection options live in the tool state
             InspectionProfile profile = InspectionProjectProfileManager.getInstance(project).getInspectionProfile();
             profile.<PyPep8Inspection, PyPep8InspectionState>modifyToolSettings(PyPep8Inspection.INSPECTION_SHORT_NAME, psiFile, (tool, s) -> {

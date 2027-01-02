@@ -30,8 +30,9 @@ import com.jetbrains.python.psi.types.TypeEvalContext;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement;
 import consulo.language.editor.inspection.LocalInspectionToolSession;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
+import consulo.language.editor.inspection.LocalQuickFixOnPsiElement;
 import consulo.language.editor.inspection.ProblemHighlightType;
 import consulo.language.editor.inspection.ProblemsHolder;
 import consulo.language.psi.PsiElement;
@@ -230,7 +231,7 @@ public class PyPatternInspection extends PyInspection {
     }
 
     // JB: PsiUpdateModCommandAction (ModCommand API is not available in Consulo)
-    private static class SimplifyAsPatternFix extends LocalQuickFixAndIntentionActionOnPsiElement {
+    private static class SimplifyAsPatternFix extends LocalQuickFixOnPsiElement {
         SimplifyAsPatternFix(PyAsPattern element) {
             super(element);
         }
@@ -241,7 +242,7 @@ public class PyPatternInspection extends PyInspection {
         }
 
         @Override
-        public void invoke(Project project, PsiFile file, @Nullable Editor editor, PsiElement startElement, PsiElement endElement) {
+        public void invoke(Project project, PsiFile file, PsiElement startElement, PsiElement endElement) {
             PyAsPattern element = (PyAsPattern) startElement;
             PyClassPattern pattern = (PyClassPattern) element.getPattern();
             PyTargetExpression target = element.getTarget();
@@ -260,7 +261,7 @@ public class PyPatternInspection extends PyInspection {
     }
 
     // JB declares this class in PyPatternInspection.kt; ModCommand PsiUpdateModCommandAction is not available in Consulo
-    public static class AddMatchArgsFix extends LocalQuickFixAndIntentionActionOnPsiElement {
+    public static class AddMatchArgsFix extends EditorQuickFixOnPsiElement {
         private final @Nullable String myClassName;
 
         public AddMatchArgsFix(PyClass element) {

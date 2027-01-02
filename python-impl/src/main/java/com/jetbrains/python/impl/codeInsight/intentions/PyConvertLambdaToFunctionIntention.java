@@ -1,6 +1,8 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.codeInsight.codeFragment.PyCodeFragmentUtil;
 import com.jetbrains.python.impl.codeInsight.controlflow.ControlFlowCache;
 import com.jetbrains.python.impl.psi.impl.PyFunctionBuilder;
@@ -12,12 +14,15 @@ import com.jetbrains.python.psi.PyFunction;
 import com.jetbrains.python.psi.PyLambdaExpression;
 import com.jetbrains.python.psi.PyParameter;
 import com.jetbrains.python.psi.PyStatement;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
+import consulo.language.Language;
 import consulo.language.controlFlow.ControlFlow;
 import consulo.language.controlFlow.Instruction;
 import consulo.language.editor.CodeInsightUtilCore;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.editor.template.ConstantNode;
 import consulo.language.editor.template.Expression;
 import consulo.language.editor.template.TemplateBuilder;
@@ -29,6 +34,7 @@ import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
@@ -38,19 +44,48 @@ import java.util.List;
  * Intention to convert lambda to function
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyConvertLambdaToFunctionIntention", categories = "Python", fileExtensions = "py")
 public final class PyConvertLambdaToFunctionIntention extends PyBaseIntentionAction {
-
+    @Override
+    public String getId() {
+        return "python.PyConvertLambdaToFunctionIntention";
+    }
 
     @Override
-    public LocalizeValue getText() {
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyConvertLambdaToFunctionDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyConvertLambdaToFunctionBefore(),
+            PyLocalize.intentionPyConvertLambdaToFunctionAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
         return PyLocalize.intnConvertLambdaToFunction();
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile psiFile = context.file();
         if (!(psiFile instanceof PyFile)) {
-            return false;
+            return null;
         }
 
         PyLambdaExpression lambdaExpression =
@@ -61,12 +96,12 @@ public final class PyConvertLambdaToFunctionIntention extends PyBaseIntentionAct
                 List<Instruction> graph = Arrays.asList(flow.getInstructions());
                 List<PsiElement> elements = PyCodeFragmentUtil.getInputElements(graph, graph);
                 if (!elements.isEmpty()) {
-                    return false;
+                    return null;
                 }
-                return true;
+                return getName();
             }
         }
-        return false;
+        return null;
     }
 
     @Override

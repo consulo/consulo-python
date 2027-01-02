@@ -2,6 +2,8 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.jetbrains.python.PyNames;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.psi.LanguageLevel;
 import com.jetbrains.python.psi.PyCallExpression;
 import com.jetbrains.python.psi.PyDictLiteralExpression;
@@ -10,18 +12,21 @@ import com.jetbrains.python.psi.PyExpression;
 import com.jetbrains.python.psi.PyExpressionStatement;
 import com.jetbrains.python.psi.PyKeyValueExpression;
 import com.jetbrains.python.psi.PyStringLiteralExpression;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
-import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import consulo.util.lang.StringUtil;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * User: catherine
@@ -34,10 +39,39 @@ import org.jspecify.annotations.Nullable;
  */
 // TODO consulo: ModCommand API (PsiUpdateModCommandAction) missing, JB logic adapted to PsiElementBaseIntentionAction
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyDictLiteralFormToConstructorIntention", categories = "Python", fileExtensions = "py")
-public final class PyDictLiteralFormToConstructorIntention extends PsiElementBaseIntentionAction {
-    public PyDictLiteralFormToConstructorIntention() {
-        setText(PyLocalize.intnConvertDictLiteralToDictConstructor());
+public final class PyDictLiteralFormToConstructorIntention extends ElementIntentionTool {
+    @Override
+    public String getId() {
+        return "python.PyDictLiteralFormToConstructorIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyDictLiteralFormToConstructorDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyDictLiteralFormToConstructorBefore(),
+            PyLocalize.intentionPyDictLiteralFormToConstructorAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnConvertDictLiteralToDictConstructor();
     }
 
     private static @Nullable PyDictLiteralExpression findElement(PsiElement leaf) {
@@ -55,21 +89,22 @@ public final class PyDictLiteralFormToConstructorIntention extends PsiElementBas
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement leaf) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement leaf) {
         PyDictLiteralExpression element = findElement(leaf);
         if (element == null) {
-            return false;
+            return null;
         }
         LocalizeValue text = getPresentation(element);
         if (text == null) {
-            return false;
+            return null;
         }
-        setText(text);
-        return true;
+        return text;
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement leaf) throws IncorrectOperationException {
+    protected void applyFix(IntentionContext context, PsiElement leaf) {
+        Editor editor = context.editor();
         PyDictLiteralExpression element = findElement(leaf);
         if (element == null) {
             return;

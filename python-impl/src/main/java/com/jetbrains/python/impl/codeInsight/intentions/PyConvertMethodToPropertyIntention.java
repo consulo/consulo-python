@@ -2,6 +2,8 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.jetbrains.python.PyNames;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.codeInsight.PyPsiIndexUtil;
 import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.psi.LanguageLevel;
@@ -16,11 +18,14 @@ import com.jetbrains.python.psi.PyRecursiveElementVisitor;
 import com.jetbrains.python.psi.PyReferenceExpression;
 import com.jetbrains.python.psi.PyReturnStatement;
 import com.jetbrains.python.psi.PyYieldExpression;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.WriteAction;
 import consulo.codeEditor.Editor;
+import consulo.language.Language;
 import consulo.language.editor.FileModificationService;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiInvalidElementAccessException;
@@ -31,38 +36,69 @@ import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import consulo.usage.UsageInfo;
 import consulo.util.collection.ContainerUtil;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyConvertMethodToPropertyIntention", categories = "Python", fileExtensions = "py")
 public final class PyConvertMethodToPropertyIntention extends PyBaseIntentionAction {
+    @Override
+    public String getId() {
+        return "python.PyConvertMethodToPropertyIntention";
+    }
 
     @Override
-    public LocalizeValue getText() {
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyConvertMethodToPropertyDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyConvertMethodToPropertyBefore(),
+            PyLocalize.intentionPyConvertMethodToPropertyAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
         return PyLocalize.intnConvertMethodToProperty();
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile psiFile = context.file();
         if (!(psiFile instanceof PyFile)) {
-            return false;
+            return null;
         }
         PsiElement element = PyUtil.findNonWhitespaceAtOffset(psiFile, editor.getCaretModel().getOffset());
         PyFunction function = PsiTreeUtil.getParentOfType(element, PyFunction.class);
         if (function == null) {
-            return false;
+            return null;
         }
         PyClass containingClass = function.getContainingClass();
         if (containingClass == null) {
-            return false;
+            return null;
         }
         if (function.getParameterList().getParameters().length > 1) {
-            return false;
+            return null;
         }
         PyDecoratorList decoratorList = function.getDecoratorList();
         if (decoratorList != null) {
-            return false;
+            return null;
         }
         boolean[] available = {false};
         function.accept(new PyRecursiveElementVisitor() {
@@ -78,7 +114,7 @@ public final class PyConvertMethodToPropertyIntention extends PyBaseIntentionAct
             }
         });
 
-        return available[0];
+        return available[0] ? getName() : null;
     }
 
     @Override

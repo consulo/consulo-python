@@ -7,15 +7,12 @@ import com.jetbrains.python.validation.PyAnnotatorBase;
 import consulo.document.util.TextRange;
 import consulo.language.editor.annotation.AnnotationBuilder;
 import consulo.language.editor.annotation.HighlightSeverity;
-import consulo.language.editor.impl.inspection.ProblemDescriptorImpl;
 import consulo.language.editor.inspection.LocalQuickFix;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.inspection.ProblemHighlightType;
-import consulo.language.editor.intention.IntentionAction;
-import consulo.language.editor.intention.QuickFixWrapper;
+import consulo.language.editor.inspection.scheme.InspectionManager;
 import consulo.language.psi.PsiElement;
 import consulo.localize.LocalizeValue;
-import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -48,7 +45,7 @@ public class UnsupportedFeatures extends PyAnnotatorBase {
                 AnnotationBuilder annotationBuilder = myHolder.newAnnotation(severity, message).range(range);
                 for (LocalQuickFix fix : fixes) {
                     if (fix != null) {
-                        annotationBuilder = annotationBuilder.withFix(createIntention(node, message, fix));
+                        annotationBuilder = annotationBuilder.newLocalQuickFix(fix, createDescriptor(node, message, fix)).registerFix();
                     }
                 }
                 annotationBuilder.create();
@@ -58,22 +55,13 @@ public class UnsupportedFeatures extends PyAnnotatorBase {
             }
         }
 
-        private static IntentionAction createIntention(PsiElement node,
-                                                       String message,
-                                                       LocalQuickFix localQuickFix) {
-            return createIntention(node, null, message, localQuickFix);
-        }
-
-        private static IntentionAction createIntention(PsiElement node,
-                                                       @Nullable TextRange range,
-                                                       String message,
-                                                       LocalQuickFix localQuickFix) {
-            LocalQuickFix[] quickFixes = {localQuickFix};
-            ProblemDescriptor descr =
-                new ProblemDescriptorImpl(node, node, LocalizeValue.of(message), quickFixes, ProblemHighlightType.GENERIC_ERROR_OR_WARNING, true,
-                    range, true);
-
-            return QuickFixWrapper.wrap(descr, 0);
+        private static ProblemDescriptor createDescriptor(PsiElement node, String message, LocalQuickFix fix) {
+            return InspectionManager.getInstance(node.getProject()).newProblemDescriptor(LocalizeValue.of(message))
+                .range(node)
+                .highlightType(ProblemHighlightType.GENERIC_ERROR_OR_WARNING)
+                .onTheFly()
+                .withFix(fix)
+                .create();
         }
     }
 }

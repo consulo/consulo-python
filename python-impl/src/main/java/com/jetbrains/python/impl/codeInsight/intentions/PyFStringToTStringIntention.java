@@ -1,47 +1,80 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.psi.LanguageLevel;
 import com.jetbrains.python.psi.PyDocStringOwner;
 import com.jetbrains.python.psi.PyFormattedStringElement;
 import com.jetbrains.python.psi.PyStringLiteralExpression;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.codeEditor.Editor;
 import consulo.document.Document;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.Language;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
-import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * Intention to convert between f-strings and t-strings (PEP-750)
  */
 // TODO consulo: ModCommand API (PsiUpdateModCommandAction) missing, JB logic adapted to PsiElementBaseIntentionAction
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyFStringToTStringIntention", categories = "Python", fileExtensions = "py")
-public class PyFStringToTStringIntention extends PsiElementBaseIntentionAction {
-    public PyFStringToTStringIntention() {
-        setText(PyLocalize.intnNameConvertBetweenFStringTString());
+public class PyFStringToTStringIntention extends ElementIntentionTool {
+    @Override
+    public String getId() {
+        return "python.PyFStringToTStringIntention";
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement element) {
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyFStringToTStringDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyFStringToTStringBefore(),
+            PyLocalize.intentionPyFStringToTStringAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameConvertBetweenFStringTString();
+    }
+
+    @Override
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
         PyFormattedStringElement stringElement = PsiTreeUtil.getParentOfType(element, PyFormattedStringElement.class, false);
         if (stringElement == null) {
-            return false;
+            return null;
         }
         LocalizeValue text = getPresentation(stringElement);
         if (text == null) {
-            return false;
+            return null;
         }
-        setText(text);
-        return true;
+        return text;
     }
 
     private static @Nullable LocalizeValue getPresentation(PyFormattedStringElement stringElement) {
@@ -67,7 +100,7 @@ public class PyFStringToTStringIntention extends PsiElementBaseIntentionAction {
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement element) throws IncorrectOperationException {
+    protected void applyFix(IntentionContext context, PsiElement element) {
         PyFormattedStringElement stringElement = PsiTreeUtil.getParentOfType(element, PyFormattedStringElement.class, false);
         if (stringElement == null) {
             return;

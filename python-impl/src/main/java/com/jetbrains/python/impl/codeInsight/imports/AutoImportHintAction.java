@@ -13,9 +13,7 @@ import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.intention.HighPriorityAction;
 import consulo.language.editor.intention.HintAction;
 import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiReference;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 
@@ -70,33 +68,23 @@ public class AutoImportHintAction implements LocalQuickFix, HintAction, HighPrio
     }
 
     @Override
-    public LocalizeValue getText() {
+    public LocalizeValue getName() {
         return myDelegate.getText();
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+    public boolean isAvailable(ProblemDescriptor descriptor) {
         return myDelegate.isAvailable();
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiFile psiFile) throws IncorrectOperationException {
+    public void applyFix(Project project, ProblemDescriptor descriptor) {
         myDelegate.invoke();
     }
 
     @Override
     public boolean startInWriteAction() {
         return false;
-    }
-
-    @Override
-    public LocalizeValue getName() {
-        return myDelegate.getName();
-    }
-
-    @Override
-    public void applyFix(Project project, ProblemDescriptor descriptor) {
-        myDelegate.applyFix(project, descriptor);
     }
 
     public AutoImportQuickFix getDelegate() {

@@ -2,26 +2,32 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.jetbrains.python.PyTokenTypes;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.psi.PyQuotesUtil;
 import com.jetbrains.python.psi.PyDocStringOwner;
 import com.jetbrains.python.psi.PyExpression;
 import com.jetbrains.python.psi.PyFile;
 import com.jetbrains.python.psi.PyStringElement;
 import com.jetbrains.python.psi.PyStringLiteralExpression;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
+import consulo.language.Language;
 import consulo.language.ast.IElementType;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
 import consulo.util.collection.ContainerUtil;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 import static com.jetbrains.python.impl.psi.PyUtil.as;
 
@@ -31,10 +37,39 @@ import static com.jetbrains.python.impl.psi.PyUtil.as;
  */
 // TODO consulo: ModCommand API (PsiUpdateModCommandAction) missing, JB logic adapted to PsiElementBaseIntentionAction
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyQuotedStringIntention", categories = "Python", fileExtensions = "py")
-public final class PyQuotedStringIntention extends PsiElementBaseIntentionAction {
-    public PyQuotedStringIntention() {
-        setText(PyLocalize.intnQuotedString());
+public final class PyQuotedStringIntention extends ElementIntentionTool {
+    @Override
+    public String getId() {
+        return "python.PyQuotedStringIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyQuotedStringDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyQuotedStringBefore(),
+            PyLocalize.intentionPyQuotedStringAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnQuotedString();
     }
 
     private static @Nullable PsiElement findElement(PsiElement leaf) {
@@ -52,21 +87,22 @@ public final class PyQuotedStringIntention extends PsiElementBaseIntentionAction
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiElement leaf) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement leaf) {
         PsiElement element = findElement(leaf);
         if (element == null) {
-            return false;
+            return null;
         }
         LocalizeValue text = getPresentation(element);
         if (text == null) {
-            return false;
+            return null;
         }
-        setText(text);
-        return true;
+        return text;
     }
 
     @Override
-    public void invoke(Project project, Editor editor, PsiElement leaf) throws IncorrectOperationException {
+    protected void applyFix(IntentionContext context, PsiElement leaf) {
+        Editor editor = context.editor();
         PsiElement element = findElement(leaf);
         if (element == null) {
             return;

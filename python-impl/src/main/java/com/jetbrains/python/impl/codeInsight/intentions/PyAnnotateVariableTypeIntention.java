@@ -1,6 +1,8 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.python.impl.codeInsight.intentions;
 
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.codeInsight.controlflow.ScopeOwner;
 import com.jetbrains.python.impl.PythonUiService;
 import com.jetbrains.python.impl.codeInsight.controlflow.ControlFlowCache;
@@ -40,15 +42,19 @@ import com.jetbrains.python.psi.resolve.PyResolveContext;
 import com.jetbrains.python.psi.resolve.RatedResolveResult;
 import com.jetbrains.python.psi.types.PyType;
 import com.jetbrains.python.psi.types.TypeEvalContext;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
 import consulo.document.util.TextRange;
+import consulo.language.Language;
 import consulo.language.editor.TargetElementUtil;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
 import consulo.language.util.IncorrectOperationException;
+import consulo.localize.LocalizeValue;
 import consulo.module.content.ProjectFileIndex;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
@@ -69,24 +75,56 @@ import static com.jetbrains.python.impl.psi.types.PyTypeUtilKt.isAnyOrUnknown;
  * @author Mikhail Golubev
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PyAnnotateVariableTypeIntention", categories = "Python", fileExtensions = "py")
 public final class PyAnnotateVariableTypeIntention extends PyBaseIntentionAction {
-    public PyAnnotateVariableTypeIntention() {
-        setText(PyLocalize.intnNameAddTypeHintForVariable());
+    @Override
+    public String getId() {
+        return "python.PyAnnotateVariableTypeIntention";
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPyAnnotateVariableTypeDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPyAnnotateVariableTypeBefore(),
+            PyLocalize.intentionPyAnnotateVariableTypeAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameAddTypeHintForVariable();
+    }
+
+    @Override
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Project project = context.project();
+        Editor editor = context.editor();
+        PsiFile psiFile = context.file();
         if (!(psiFile instanceof PyFile) || psiFile instanceof PyDoctestFile) {
-            return false;
+            return null;
         }
         List<PyTargetExpression> resolved = findSuitableTargetsUnderCaret(project, editor, psiFile);
         if (resolved.size() != 1) {
-            return false;
+            return null;
         }
 
-        setText(PyLocalize.intnAddTypeHintForVariable(resolved.get(0).getName()));
-        return true;
+        return PyLocalize.intnAddTypeHintForVariable(resolved.get(0).getName());
     }
 
     private static List<PyTargetExpression> findSuitableTargetsUnderCaret(Project project, Editor editor, PsiFile file) {

@@ -2,16 +2,21 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.jetbrains.python.PyNames;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.impl.psi.PyUtil;
 import com.jetbrains.python.psi.*;
 import com.jetbrains.python.psi.types.PyType;
 import com.jetbrains.python.psi.types.TypeEvalContext;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
 import consulo.document.Document;
 import consulo.document.util.TextRange;
+import consulo.html.language.HtmlFileType;
+import consulo.language.Language;
 import consulo.language.editor.CodeInsightUtilCore;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.editor.template.TemplateBuilder;
 import consulo.language.editor.template.TemplateBuilderFactory;
 import consulo.language.psi.PsiElement;
@@ -22,6 +27,9 @@ import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 import static com.jetbrains.python.impl.psi.types.PyTypeUtilKt.isUnknown;
 
@@ -31,25 +39,56 @@ import static com.jetbrains.python.impl.psi.types.PyTypeUtilKt.isUnknown;
  * @author ktisha
  */
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.TypeAssertionIntention", categories = "Python", fileExtensions = "py")
 public final class TypeAssertionIntention extends PyBaseIntentionAction {
     @Override
-    public LocalizeValue getText() {
+    public String getId() {
+        return "python.TypeAssertionIntention";
+    }
+
+    @Override
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionTypeAssertionDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            HtmlFileType.INSTANCE,
+            PyLocalize.intentionTypeAssertionBefore(),
+            PyLocalize.intentionTypeAssertionAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
         return PyLocalize.intnInsertAssertion();
     }
 
-    public boolean isAvailable(Project project, Editor editor, PsiFile file) {
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile file = context.file();
         if (!(file instanceof PyFile)) {
-            return false;
+            return null;
         }
 
         PsiElement elementAt = PyUtil.findNonWhitespaceAtOffset(file, editor.getCaretModel().getOffset());
         PyExpression problemElement = PsiTreeUtil.getParentOfType(elementAt, PyReferenceExpression.class);
         if (problemElement == null) {
-            return false;
+            return null;
         }
         if (problemElement.getParent() instanceof PyWithItem) {
-            return false;
+            return null;
         }
         PyExpression qualifier = ((PyQualifiedExpression) problemElement).getQualifier();
         if (qualifier != null && !qualifier.getText().equals(PyNames.CANONICAL_SELF)) {
@@ -61,10 +100,10 @@ public final class TypeAssertionIntention extends PyBaseIntentionAction {
             PsiTreeUtil.getParentOfType(problemElement, PyLambdaExpression.class) != null ||
             PsiTreeUtil.getParentOfType(problemElement, PyGeneratorExpression.class) != null ||
             (reference != null && reference.resolve() == null)) {
-            return false;
+            return null;
         }
         PyType type = TypeEvalContext.codeAnalysis(file.getProject(), file).getType(problemElement);
-        return isUnknown(type);
+        return isUnknown(type) ? getName() : null;
     }
 
     @Override

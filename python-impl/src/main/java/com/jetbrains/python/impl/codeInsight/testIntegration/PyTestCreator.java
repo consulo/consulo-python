@@ -29,6 +29,8 @@ import consulo.fileEditor.history.IdeDocumentHistory;
 import consulo.language.Language;
 import consulo.language.codeStyle.CodeStyleManager;
 import consulo.language.codeStyle.PostprocessReformattingAspect;
+import consulo.language.editor.inspection.ProblemDescriptor;
+import consulo.language.editor.intention.IntentionContext;
 import consulo.language.editor.testIntegration.TestCreator;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -53,7 +55,7 @@ public class PyTestCreator implements TestCreator
 	{
 		CreateTestAction action = new CreateTestAction();
 		PsiElement element = file.findElementAt(editor.getCaretModel().getOffset());
-		return element != null && action.isAvailable(project, editor, element);
+		return element != null && action.isAvailable(IntentionContext.of(project, editor, file).createDescriptor(action));
 	}
 
 	@Override
@@ -63,10 +65,10 @@ public class PyTestCreator implements TestCreator
 		try
 		{
 			CreateTestAction action = new CreateTestAction();
-			PsiElement element = file.findElementAt(editor.getCaretModel().getOffset());
-			if(action.isAvailable(project, editor, element))
+			ProblemDescriptor descriptor = IntentionContext.of(project, editor, file).createDescriptor(action);
+			if(action.isAvailable(descriptor))
 			{
-				action.invoke(project, editor, file.getContainingFile());
+				action.applyFix(project, descriptor);
 			}
 		}
 		catch(IncorrectOperationException e)

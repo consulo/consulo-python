@@ -2,6 +2,8 @@
 package com.jetbrains.python.impl.codeInsight.intentions;
 
 import com.jetbrains.python.PyTokenTypes;
+import com.jetbrains.python.PythonFileType;
+import com.jetbrains.python.PythonLanguage;
 import com.jetbrains.python.psi.LanguageLevel;
 import com.jetbrains.python.psi.PyBinaryExpression;
 import com.jetbrains.python.psi.PyElementGenerator;
@@ -10,10 +12,13 @@ import com.jetbrains.python.psi.PyIfPart;
 import com.jetbrains.python.psi.PyIfStatement;
 import com.jetbrains.python.psi.PyStatementList;
 import com.jetbrains.python.psi.impl.PyPsiUtils;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.codeEditor.Editor;
+import consulo.language.Language;
 import consulo.language.ast.IElementType;
-import consulo.language.editor.intention.IntentionMetaData;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.util.PsiTreeUtil;
@@ -21,23 +26,58 @@ import consulo.language.util.IncorrectOperationException;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.python.impl.localize.PyLocalize;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "python.PySplitIfIntention", categories = "Python", fileExtensions = "py")
 public final class PySplitIfIntention extends PyBaseIntentionAction {
-    public PySplitIfIntention() {
-        setText(PyLocalize.intnNameSplitIf());
+    @Override
+    public String getId() {
+        return "python.PySplitIfIntention";
     }
 
     @Override
-    public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+    public Language getLanguage() {
+        return PythonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return PyLocalize.intentionPySplitIfDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            PythonFileType.INSTANCE,
+            PyLocalize.intentionPySplitIfBefore(),
+            PyLocalize.intentionPySplitIfAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
+        return PyLocalize.intnNameSplitIf();
+    }
+
+    @Override
+    @RequiredReadAction
+    protected @Nullable LocalizeValue getFixName(IntentionContext context) {
+        Editor editor = context.editor();
+        PsiFile psiFile = context.file();
         if (!(psiFile instanceof PyFile)) {
-            return false;
+            return null;
         }
 
         PsiElement elementAtOffset = psiFile.findElementAt(editor.getCaretModel().getOffset());
         if (elementAtOffset == null || elementAtOffset.getNode() == null) {
-            return false;
+            return null;
         }
 
         // PY-745
@@ -53,7 +93,7 @@ public final class PySplitIfIntention extends PyBaseIntentionAction {
 
         PsiElement element = PsiTreeUtil.getParentOfType(elementAtOffset, PyBinaryExpression.class, false);
         if (element == null) {
-            return false;
+            return null;
         }
 
         while (element.getParent() instanceof PyBinaryExpression) {
@@ -61,14 +101,13 @@ public final class PySplitIfIntention extends PyBaseIntentionAction {
         }
         if (((PyBinaryExpression)element).getOperator() != PyTokenTypes.AND_KEYWORD
                 || ((PyBinaryExpression)element).getRightExpression() == null) {
-            return false;
+            return null;
         }
         PsiElement parent = element.getParent();
         if (!(parent instanceof PyIfPart)) {
-            return false;
+            return null;
         }
-        setText(PyLocalize.intnSplitIf());
-        return true;
+        return PyLocalize.intnSplitIf();
     }
 
     @Override
